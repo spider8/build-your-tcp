@@ -121,6 +121,11 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
   um TCP real tem a mais" (182 pt de texto) saía cortado em português. O mínimo é 270 pt
   (ideal 288, a medida do app de referência): dá folga para o título mais longo dos dois
   idiomas. Título novo mais longo que esse pede conferir de novo.
+- **`ScreenHeader` empilha título e controles quando os dois não cabem lado a lado**, além do
+  `stacksBelow` fixo, que foi calibrado no português: em inglês "Sender & Retransmission" é
+  mais longo e saía cortado com a barra lateral mais larga. A conta usa a largura do título
+  inteiro (medida num `Text` escondido com `fixedSize`) mais 16 mais a dos controles. O
+  `HStack` não pode ter `Spacer` no meio: são dois espaços de 16, e a conta errava por 16 pt.
 - **`ViewThatFits` numa tela que não rola mede a altura mínima com uma variante e desenha
   outra.** O mesmo vale para `layoutPriority` com `frame(minHeight:idealHeight:)`: o vizinho
   é subestimado e a tela estoura. Nas telas fixas (Rede, Emissor) a altura do palco é uma
@@ -163,6 +168,11 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
   -step 30`; a dos desafios `-route challenges -test solution`; a do capítulo
   `-route reading:conexao`. Tire a pasta de progresso da VM do caminho antes, senão o
   português aparece com contadores que o inglês não tem.
+  O do Cliente HTTP é `-route http-client -scenario http-binary` (inglês) ou `http-chunked`
+  (português). Use `shoot2.sh` na mesma pasta: abre com `-ApplePersistenceIgnoreState YES`
+  (sem isso a VM restaura a janela em tela cheia, 1600×1000, e a foto sai com o texto menor),
+  reabre o app se a janela não estiver na tela e tenta a captura até seis vezes. Com a tela da
+  VM dormindo, a janela não aparece: mexa o mouse antes e deixe um `caffeinate -d` rodando.
 
 - **Confira também com "Aumentar contraste" do sistema ligado**, não só com `-appearance
   light-hc`: o azul da seleção escurece e a borda suave de rolagem some. Ícones e selos com

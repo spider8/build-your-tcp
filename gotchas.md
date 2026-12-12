@@ -117,6 +117,10 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
   que o título da Rede de bolso ia para baixo da barra de ferramentas. Para descobrir o mínimo
   real, tire o `frame` e abra com `-window 100x100`: a janela para no mínimo que o SwiftUI
   calculou. A largura mínima hoje sai das três colunas (270 + 560 + 330).
+- **A barra lateral abre na largura mínima dela, não na ideal.** Com mínimo de 230 pt, "O que
+  um TCP real tem a mais" (182 pt de texto) saía cortado em português. O mínimo é 270 pt
+  (ideal 288, a medida do app de referência): dá folga para o título mais longo dos dois
+  idiomas. Título novo mais longo que esse pede conferir de novo.
 - **`ViewThatFits` numa tela que não rola mede a altura mínima com uma variante e desenha
   outra.** O mesmo vale para `layoutPriority` com `frame(minHeight:idealHeight:)`: o vizinho
   é subestimado e a tela estoura. Nas telas fixas (Rede, Emissor) a altura do palco é uma

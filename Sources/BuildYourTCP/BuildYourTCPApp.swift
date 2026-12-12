@@ -247,7 +247,7 @@ struct Sidebar: View {
             Divider().padding(.horizontal, 12)
             ProgressFooter()
         }
-        .navigationSplitViewColumnWidth(min: 230, ideal: 270, max: 340)
+        .navigationSplitViewColumnWidth(min: 270, ideal: 288, max: 340)
     }
 
     private var list: some View {

@@ -76,8 +76,8 @@ final class CheckpointSession {
 
     // MARK: Toolbar & Checkpoint menu actions
 
-    var nextCheckpoint: Checkpoint? { app.book.next(after: checkpoint.id) }
-    var previousCheckpoint: Checkpoint? { app.book.previous(before: checkpoint.id) }
+    var nextCheckpoint: Checkpoint? { app.book(for: checkpoint.part).next(after: checkpoint.id) }
+    var previousCheckpoint: Checkpoint? { app.book(for: checkpoint.part).previous(before: checkpoint.id) }
 
     func showNextCheckpoint() { nextCheckpoint.map(show) }
     func showPreviousCheckpoint() { previousCheckpoint.map(show) }

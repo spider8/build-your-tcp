@@ -1,11 +1,28 @@
 import Foundation
 
-/// Um checkpoint: uma peça da pilha para o aluno escrever, com enunciado, código inicial e
-/// testes. Cada um mora numa pasta de `Resources/checkpoints`.
+/// A parte do curso: a pilha TCP/IP do CS 144, ou o HTTP/1.1 construído em cima dela.
+public enum Part: String, Sendable, CaseIterable {
+    case tcp, http
+
+    /// Where the part's `checkpoints/` and `readings/` live inside `<lang>/`.
+    func directory(in languageDirectory: URL) -> URL {
+        self == .tcp ? languageDirectory : languageDirectory.appendingPathComponent("http")
+    }
+
+    /// The TypeScript file with the part's reference pieces, split by `Checkpoint N` markers.
+    func reference(in sources: StackSources) -> String {
+        self == .tcp ? sources.stack : sources.http
+    }
+}
+
+/// Um checkpoint: uma peça para o aluno escrever, com enunciado, código inicial e testes.
+/// Cada um mora numa pasta de `Resources/<lang>/checkpoints` (ou `<lang>/http/checkpoints`).
 public struct Checkpoint: Identifiable, Hashable, Sendable {
     /// O nome da pasta, que também nomeia o arquivo do aluno: `reassembler` → `reassembler.ts`.
+    /// Único entre as duas partes.
     public let id: String
-    /// O número do checkpoint no CS 144.
+    public let part: Part
+    /// O número do checkpoint no CS 144, ou a ordem dele na parte HTTP.
     public let number: Int
     public let title: String
     public let concept: String
@@ -37,6 +54,9 @@ public struct Checkpoint: Identifiable, Hashable, Sendable {
     }
 
     public var fileName: String { id + ".ts" }
+
+    /// "Checkpoint 3" in the TCP part, "HTTP 3" in the HTTP part.
+    public var badge: String { (part == .tcp ? "Checkpoint " : "HTTP ") + String(number) }
 }
 
 public struct CheckpointBook: Sendable {
@@ -54,8 +74,9 @@ public struct CheckpointBook: Sendable {
         return checkpoints[i - 1]
     }
 
-    public static func load(from resources: URL, stack: String, language: AppLanguage = .en) throws -> CheckpointBook {
-        let folder = language.resourceDirectory(base: resources).appendingPathComponent("checkpoints")
+    public static func load(from resources: URL, sources: StackSources, part: Part = .tcp, language: AppLanguage = .en) throws -> CheckpointBook {
+        let folder = part.directory(in: language.resourceDirectory(base: resources)).appendingPathComponent("checkpoints")
+        let reference = part.reference(in: sources)
         let ids = try FileManager.default.contentsOfDirectory(atPath: folder.path)
             .filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).appendingPathComponent("checkpoint.json").path) }
         let checkpoints = try ids.map { id in
@@ -63,6 +84,7 @@ public struct CheckpointBook: Sendable {
             let meta = try JSONDecoder().decode(Meta.self, from: Data(contentsOf: dir.appendingPathComponent("checkpoint.json")))
             return Checkpoint(
                 id: id,
+                part: part,
                 number: meta.number,
                 title: meta.title,
                 concept: meta.concept,
@@ -73,7 +95,7 @@ public struct CheckpointBook: Sendable {
                 view: meta.view ?? .steps,
                 starter: try String(contentsOf: dir.appendingPathComponent("starter.ts"), encoding: .utf8),
                 tests: try String(contentsOf: dir.appendingPathComponent("tests.ts"), encoding: .utf8),
-                solution: try section(of: stack, checkpoint: meta.number, language: language)
+                solution: try section(of: reference, checkpoint: meta.number, language: language)
             )
         }
         return CheckpointBook(checkpoints: checkpoints.sorted { $0.number < $1.number })
@@ -81,15 +103,15 @@ public struct CheckpointBook: Sendable {
 
     /// O trecho entre `/* ---------- Checkpoint N ---------- */` e o próximo marcador, com os
     /// comentários no idioma pedido: fica a linha `// en:` ou `// pt:`, sem a etiqueta.
-    static func section(of stack: String, checkpoint number: Int, language: AppLanguage) throws -> String {
+    static func section(of reference: String, checkpoint number: Int, language: AppLanguage) throws -> String {
         let marker = /\/\* -+ Checkpoint (\d+) -+ \*\/\n/
-        let marks = stack.matches(of: marker)
+        let marks = reference.matches(of: marker)
         guard let i = marks.firstIndex(where: { Int($0.output.1) == number }) else {
             throw LoadError.missingSection(number)
         }
-        let end = i + 1 < marks.count ? marks[i + 1].range.lowerBound : stack.endIndex
+        let end = i + 1 < marks.count ? marks[i + 1].range.lowerBound : reference.endIndex
         let tagged = /^(\s*)\/\/ (en|pt): (.*)$/
-        let lines = stack[marks[i].range.upperBound..<end].split(separator: "\n", omittingEmptySubsequences: false).compactMap { line -> String? in
+        let lines = reference[marks[i].range.upperBound..<end].split(separator: "\n", omittingEmptySubsequences: false).compactMap { line -> String? in
             guard let match = line.wholeMatch(of: tagged) else { return String(line) }
             return match.output.2 == language.rawValue ? "\(match.output.1)// \(match.output.3)" : nil
         }

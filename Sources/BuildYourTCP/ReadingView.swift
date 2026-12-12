@@ -1,14 +1,14 @@
 import SwiftUI
 import TCPCore
 
-/// A Fundamentals chapter, set in a 600 pt serif reading column (~70 characters per line).
+/// A chapter (Fundamentals or HTTP from scratch), set in a 600 pt serif reading column (~70 characters per line).
 struct ReadingView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.textScale) private var scale
     let reading: Reading
 
     var body: some View {
-        let index = app.readings.firstIndex(of: reading) ?? 0
+        let index = app.chapters(with: reading).firstIndex(of: reading) ?? 0
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -35,8 +35,9 @@ struct ReadingView: View {
     private func header(_ index: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
+                let count = app.chapters(with: reading).count
                 LabelText(
-                    app.t("Chapter \(index + 1) of \(app.readings.count)", "Capítulo \(index + 1) de \(app.readings.count)"),
+                    app.t("Chapter \(index + 1) of \(count)", "Capítulo \(index + 1) de \(count)"),
                     color: Theme.link
                 )
                 if app.progress.isRead(reading.id) {
@@ -60,14 +61,28 @@ struct ReadingView: View {
         }
     }
 
-    /// End of the chapter: marks as read and links to the next chapter or Checkpoint 0.
+    /// End of the chapter: marks as read and links to the next chapter or the part's first checkpoint.
     private func footer(_ index: Int) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let chapters = app.chapters(with: reading)
+        let isHTTP = app.httpReadings.contains(reading)
+        return VStack(alignment: .leading, spacing: 14) {
             Divider().padding(.top, 32 * scale)
-            if index + 1 < app.readings.count {
-                let next = app.readings[index + 1]
+            if index + 1 < chapters.count {
+                let next = chapters[index + 1]
                 Button { app.route = .reading(next.id) } label: {
                     Label(app.t("Next chapter: \(next.title)", "Próximo capítulo: \(next.title)"), systemImage: "arrow.right")
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            } else if isHTTP, let first = app.httpBook.checkpoints.first {
+                Text(app.t(
+                    "End of the HTTP chapters. Now write the server, starting with the request line.",
+                    "Fim dos capítulos do HTTP. Agora é escrever o servidor, começando pela linha de pedido."
+                ))
+                    .font(.system(size: 15 * scale, design: .serif))
+                    .foregroundStyle(Theme.secondary)
+                Button { app.route = .checkpoint(first.id) } label: {
+                    Label(app.t("Start building: \(first.title)", "Começar o HTTP: \(first.title)"), systemImage: "chevron.left.forwardslash.chevron.right")
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -110,8 +125,10 @@ struct ReadingInspector: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    LabelText(app.t("Fundamentals", "Fundamentos")).padding(.bottom, 6)
-                    ForEach(Array(app.readings.enumerated()), id: \.element.id) { i, other in
+                    LabelText(app.httpReadings.contains(reading)
+                              ? app.t("HTTP from Scratch", "HTTP do zero")
+                              : app.t("Fundamentals", "Fundamentos")).padding(.bottom, 6)
+                    ForEach(Array(app.chapters(with: reading).enumerated()), id: \.element.id) { i, other in
                         row(other.title, number: i + 1, read: app.progress.isRead(other.id), selected: other == reading) {
                             app.route = .reading(other.id)
                         }

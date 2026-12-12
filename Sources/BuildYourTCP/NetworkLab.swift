@@ -12,9 +12,20 @@ final class NetworkLab {
         case leitor = "desafio-leitor"
         case rush = "desafio-rush"
         case linkRuim = "desafio-perdas"
+        case httpGet = "http-get"
+        case httpPost = "http-post"
+        case httpErrors = "http-errors"
+        case httpChunked = "http-chunked"
+        case httpBinary = "http-binary"
+        case httpLong = "http-long"
+        case httpBad = "http-bad"
+        case httpCustom = "http-custom"
 
-        /// Lesson scenarios shown in the Pocket Network picker. Others are challenges.
+        /// Lesson scenarios shown in the Pocket Network picker. Others are challenges or HTTP.
         static let lessons: [Scenario] = [.handshake, .perda, .janela, .roteamento]
+
+        /// Requests in the HTTP Client, in menu order.
+        static let http: [Scenario] = [.httpGet, .httpPost, .httpErrors, .httpChunked, .httpBinary, .httpLong, .httpBad, .httpCustom]
 
         var id: String { rawValue }
 
@@ -22,7 +33,10 @@ final class NetworkLab {
             Challenge.all(language: language).first { $0.id == rawValue }
         }
 
-        var isChallenge: Bool {
+        var isHTTP: Bool { Self.http.contains(self) }
+
+        /// Not in the picker's lessons: shown after them while selected.
+        var isExtra: Bool {
             !Self.lessons.contains(self)
         }
 
@@ -32,6 +46,14 @@ final class NetworkLab {
             case .perda: language.t("Mid-stream loss", "Perda no meio")
             case .janela: language.t("Full window", "Janela cheia")
             case .roteamento: language.t("Routing", "Roteamento")
+            case .httpGet: "GET /"
+            case .httpPost: "POST /echo"
+            case .httpErrors: "GET /yourproblem"
+            case .httpChunked: "GET /stream/5"
+            case .httpBinary: "GET /globe.png"
+            case .httpLong: language.t("GET /book with loss", "GET /livro com perda")
+            case .httpBad: language.t("Malformed request", "Pedido malformado")
+            case .httpCustom: language.t("Your request", "Seu pedido")
             default: challenge(language: language)?.title ?? rawValue
             }
         }
@@ -58,6 +80,46 @@ final class NetworkLab {
                     "bia talks to web while ana tries 8.8.8.8. r1's table decides who gets through and who is dropped.",
                     "bia fala com web enquanto ana tenta 8.8.8.8. A tabela de r1 decide quem chega e quem se perde."
                 )
+            case .httpGet:
+                language.t(
+                    "ana asks web for its home page. The HTML page comes back with Content-Length and Connection: close.",
+                    "ana pede a página inicial a web. A página em HTML volta com Content-Length e Connection: close."
+                )
+            case .httpPost:
+                language.t(
+                    "ana posts a body with CRLFs inside; web echoes it. The body ends by Content-Length, not by lines.",
+                    "ana manda um corpo com CRLF dentro e web devolve o mesmo. O corpo acaba pelo Content-Length, não por linhas."
+                )
+            case .httpErrors:
+                language.t(
+                    "A valid request the app refuses: the handler answers 400 on purpose, like the course server.",
+                    "Um pedido válido que a aplicação recusa: o handler responde 400 de propósito, como o servidor do curso."
+                )
+            case .httpChunked:
+                language.t(
+                    "web streams five JSON lines in chunked encoding and ends with a trailer holding the total length.",
+                    "web manda cinco linhas JSON em chunked e termina com um trailer com o tamanho total."
+                )
+            case .httpBinary:
+                language.t(
+                    "A 150-byte PNG: zero bytes, 0x89 and CRLFs inside the body, framed only by Content-Length.",
+                    "Um PNG de 150 bytes: zeros, 0x89 e CRLF dentro do corpo, delimitado só pelo Content-Length."
+                )
+            case .httpLong:
+                language.t(
+                    "A 6 KB response in seven segments; the third is lost on the WAN. The parser only sees bytes in order.",
+                    "Uma resposta de 6 KB em sete segmentos; o terceiro se perde na WAN. O parser só vê bytes em ordem."
+                )
+            case .httpBad:
+                language.t(
+                    "A lowercase method and HTTP/1.0: the parser throws, and the connection answers 400 without calling the app.",
+                    "Método em minúsculas e HTTP/1.0: o parser lança um erro, e a conexão responde 400 sem chamar a aplicação."
+                )
+            case .httpCustom:
+                language.t(
+                    "The request you wrote in the HTTP Client, byte for byte.",
+                    "O pedido que você escreveu no Cliente HTTP, byte a byte."
+                )
             default:
                 language.t("Challenge: ", "Desafio: ") + (challenge(language: language)?.summary ?? "")
             }
@@ -77,7 +139,8 @@ final class NetworkLab {
     static let stepDuration = 0.8
 
     private let runner: NetworkRunner
-    private var book: CheckpointBook
+    /// Both parts: the HTTP pieces run on web in the HTTP scenarios.
+    private var books: [CheckpointBook]
     private let progress: ProgressStore
     private(set) var language: AppLanguage
     private(set) var scenario: Scenario = .perda
@@ -104,10 +167,13 @@ final class NetworkLab {
     /// Step requested via CLI, applied on the first run.
     private var launchStep: Int?
 
+    /// The raw request for the `http-custom` scenario, written in the HTTP Client.
+    var customRequest = HTTPLab.defaultCustomRequest
+
     /// `-scenario roteamento -step 40` opens the lab on that scenario and 1-based step.
-    init(runner: NetworkRunner, book: CheckpointBook, progress: ProgressStore, language: AppLanguage = .en) {
+    init(runner: NetworkRunner, books: [CheckpointBook], progress: ProgressStore, language: AppLanguage = .en) {
         self.runner = runner
-        self.book = book
+        self.books = books
         self.progress = progress
         self.language = language
         let arguments = UserDefaults.standard
@@ -120,10 +186,10 @@ final class NetworkLab {
     }
 
     /// Updates language and checkpoint definitions after a live language switch.
-    func reload(book: CheckpointBook, language: AppLanguage) {
+    func reload(books: [CheckpointBook], language: AppLanguage) {
         let currentStep = step
         let hadSimulation = playback != nil || problem != nil
-        self.book = book
+        self.books = books
         self.language = language
         loadedKey = nil
         pendingKey = nil
@@ -146,7 +212,7 @@ final class NetworkLab {
 
     /// Checkpoints the student has edited (saved code differs from starter).
     var started: [Checkpoint] {
-        book.checkpoints.filter { checkpoint in
+        books.flatMap(\.checkpoints).filter { checkpoint in
             guard let code = progress.progress(checkpoint.id).code else { return false }
             return code != checkpoint.starter
         }
@@ -164,7 +230,7 @@ final class NetworkLab {
     }
 
     private var currentKey: String {
-        language.rawValue + "|" + scenario.rawValue + "|" + files.map { $0.name + ":" + String($0.code.hashValue) }.joined(separator: ",")
+        language.rawValue + "|" + scenario.rawValue + "|" + (scenario == .httpCustom ? customRequest : "") + "|" + files.map { $0.name + ":" + String($0.code.hashValue) }.joined(separator: ",")
     }
 
     /// A run is currently in flight; what's on screen may be from the previous run.
@@ -185,7 +251,8 @@ final class NetworkLab {
         let key = currentKey
         let lang = language
         pendingKey = key
-        let outcome = await runner.run(scenario: scenario.rawValue, files: files, language: lang)
+        let outcome = await runner.run(scenario: scenario.rawValue, files: files, language: lang,
+                                       request: scenario == .httpCustom ? customRequest : nil)
         // Switching scenarios mid-run starts another; only the latest run updates the screen.
         guard pendingKey == key else { return }
         pendingKey = nil

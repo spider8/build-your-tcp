@@ -6,6 +6,8 @@ public struct StackSources: Sendable {
     public let sucrase: String
     /// As peças de referência; o aluno pode ler depois de passar.
     public let stack: String
+    /// As peças de referência do HTTP/1.1, que rodam em cima da pilha.
+    public let http: String
     public let net: String
     /// O harness dos testes das peças.
     public let harness: String
@@ -18,6 +20,7 @@ public struct StackSources: Sendable {
         return StackSources(
             sucrase: try read("sucrase.js"),
             stack: try read("stack.ts"),
+            http: try read("http.ts"),
             net: try read("net.ts"),
             harness: try read("harness.ts")
         )
@@ -80,21 +83,31 @@ public final class NetworkRunner: @unchecked Sendable {
     /// O motor descarta o que for a própria referência.
     static let exportedNames = [
         "ByteStream", "Reassembler", "wrap", "unwrap", "TCPReceiver", "TCPSender", "NetworkInterface", "Router",
+        "parseRequestLine", "Headers", "RequestParser", "defaultHeaders", "ResponseWriter", "ChunkedBody", "HTTPConnection",
     ]
 
     private let sources: StackSources
     let queue = DispatchQueue(label: "tcp.runner", qos: .userInitiated)
     private var compiler: JSContext?
-    private var engine: (stack: String, net: String, harness: String)?
+    private var engine: Engine?
+
+    /// The app's own TypeScript, with types stripped.
+    struct Engine {
+        let stack: String
+        let http: String
+        let net: String
+        let harness: String
+    }
 
     public init(sources: StackSources) {
         self.sources = sources
     }
 
-    public func run(scenario: String, files: [SourceFile] = [], language: AppLanguage = .en) async -> SimulationOutcome {
+    /// `request` is the raw HTTP request for the `http-custom` scenario.
+    public func run(scenario: String, files: [SourceFile] = [], language: AppLanguage = .en, request: String? = nil) async -> SimulationOutcome {
         await withCheckedContinuation { continuation in
             queue.async {
-                continuation.resume(returning: self.execute(scenario: scenario, files: files, language: language))
+                continuation.resume(returning: self.execute(scenario: scenario, files: files, language: language, request: request))
             }
         }
     }
@@ -143,10 +156,11 @@ public final class NetworkRunner: @unchecked Sendable {
     }
 
     /// A referência e o motor só mudam com o app; tira os tipos uma vez.
-    func engineSources() -> (stack: String, net: String, harness: String) {
+    func engineSources() -> Engine {
         if let engine { return engine }
-        let built = (
+        let built = Engine(
             stack: appSource("stack", sources.stack),
+            http: appSource("http", sources.http),
             net: appSource("net", sources.net),
             harness: appSource("harness", sources.harness)
         )
@@ -170,7 +184,7 @@ public final class NetworkRunner: @unchecked Sendable {
 
     // MARK: Execução
 
-    private func execute(scenario: String, files: [SourceFile], language: AppLanguage) -> SimulationOutcome {
+    private func execute(scenario: String, files: [SourceFile], language: AppLanguage, request: String?) -> SimulationOutcome {
         var programs: [(name: String, js: String)] = []
         for file in files {
             switch strip(file, language: language) {
@@ -186,6 +200,7 @@ public final class NetworkRunner: @unchecked Sendable {
         defer { watchdog.disarm() }
 
         context.evaluateScript(engine.stack, withSourceURL: URL(string: "stack.ts"))
+        context.evaluateScript(engine.http, withSourceURL: URL(string: "http.ts"))
         context.evaluateScript(engine.net, withSourceURL: URL(string: "net.ts"))
         if let e = context.exception {
             fatalError("engine failed to load: \(e)")
@@ -202,7 +217,7 @@ public final class NetworkRunner: @unchecked Sendable {
         }
 
         let run = context.objectForKeyedSubscript("__net").objectForKeyedSubscript("run")!
-        let result = run.call(withArguments: [scenario, context.objectForKeyedSubscript("__user") as Any, language.rawValue])
+        let result = run.call(withArguments: [scenario, context.objectForKeyedSubscript("__user") as Any, language.rawValue, request ?? NSNull()])
         if watchdog.fired { return .timeout }
         if let e = context.exception {
             return .failed(language.t("the engine failed outside the simulation: \(e)", "o motor falhou fora da simulação: \(e)"))

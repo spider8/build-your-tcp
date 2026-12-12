@@ -228,6 +228,18 @@ public struct FlowSummary: Decodable, Hashable, Sendable {
     public let aborted: Bool
     /// O cenário espera que este fluxo não complete (destino inalcançável).
     public let expectFailure: Bool
+    /// Só nos cenários HTTP: os bytes do pedido e da resposta.
+    public let http: HTTPExchange?
+}
+
+/// Uma conversa HTTP na rede de bolso. Cada caractere é um byte, como no fio.
+public struct HTTPExchange: Decodable, Hashable, Sendable {
+    /// O que ana mandou.
+    public let request: String
+    /// O que chegou a ana pela pilha TCP.
+    public let response: String
+    /// O que o HTTPConnection de web escreveu; igual a `response` quando a pilha entregou tudo.
+    public let served: String
 }
 
 public struct Crash: Decodable, Hashable, Sendable {

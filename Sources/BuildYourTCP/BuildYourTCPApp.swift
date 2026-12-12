@@ -62,8 +62,13 @@ struct BuildYourTCPApp: App {
                 Button(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.readings.first?.title ?? "")) {
                     if let first = app.readings.first { app.route = .reading(first.id) }
                 }
+                Button(app.t("HTTP from Scratch: ", "HTTP do zero: ") + (app.httpReadings.first?.title ?? "")) {
+                    if let first = app.httpReadings.first { app.route = .reading(first.id) }
+                }
                 Divider()
                 Link(app.t("Stanford CS 144 Website", "Site do CS 144 de Stanford"), destination: URL(string: "https://cs144.github.io/")!)
+                Link("Boot.dev: Learn the HTTP Protocol in Go", destination: URL(string: "https://www.boot.dev/courses/learn-http-protocol-golang")!)
+                Link("RFC 9112: HTTP/1.1", destination: URL(string: "https://www.rfc-editor.org/rfc/rfc9112")!)
             }
             // Outside Pocket Network and Sender, ⌘↩ runs checkpoint tests; disabled items pass the shortcut through.
             CommandMenu(app.t("Network", "Rede")) {
@@ -155,6 +160,7 @@ struct ContentView: View {
         case .network: NetworkView()
         case .sender: SenderView()
         case .challenges: ChallengesView()
+        case .httpClient: HTTPClientView()
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointView(session: app.session(checkpoint))
@@ -173,6 +179,7 @@ struct ContentView: View {
         case .network: NetworkInspector()
         case .sender: SenderInspector()
         case .challenges: ChallengesInspector()
+        case .httpClient: HTTPClientInspector()
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointInspector(session: app.session(checkpoint))
@@ -191,8 +198,13 @@ struct ContentView: View {
         case .network: (app.t("Lab", "Laboratório"), app.t("Pocket Network", "Rede de bolso"))
         case .sender: (app.t("Lab", "Laboratório"), app.t("Sender & Retransmission", "Emissor e retransmissão"))
         case .challenges: (app.t("Lab", "Laboratório"), app.t("Challenges", "Desafios"))
-        case .checkpoint: (app.t("Build Your Stack", "Construa sua pilha"), app.currentCheckpoint.map { "\($0.number) · \($0.title)" } ?? "")
-        case .reading: (app.t("Fundamentals", "Fundamentos"), app.currentReading?.title ?? "")
+        case .httpClient: (app.t("Build HTTP", "Construa o HTTP"), app.t("HTTP Client", "Cliente HTTP"))
+        case .checkpoint:
+            (app.inHTTPPart ? app.t("Build HTTP", "Construa o HTTP") : app.t("Build Your Stack", "Construa sua pilha"),
+             app.currentCheckpoint.map { "\($0.number) · \($0.title)" } ?? "")
+        case .reading:
+            (app.inHTTPPart ? app.t("HTTP from Scratch", "HTTP do zero") : app.t("Fundamentals", "Fundamentos"),
+             app.currentReading?.title ?? "")
         }
         return HStack(spacing: 6) {
             if !narrowDetail {
@@ -245,24 +257,7 @@ struct Sidebar: View {
                 SidebarLabel(title: app.t("Welcome", "Boas-vindas"), symbol: "house")
             }
             Section(app.t("Fundamentals", "Fundamentos")) {
-                ForEach(Array(app.readings.enumerated()), id: \.element.id) { i, reading in
-                    NavigationLink(value: Route.reading(reading.id)) {
-                        Label {
-                            HStack(spacing: 6) {
-                                Text(reading.title).lineLimit(1)
-                                Spacer(minLength: 4)
-                                if app.progress.isRead(reading.id) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .rowTint(Theme.pass)
-                                        .accessibilityLabel(app.t("read", "lido"))
-                                }
-                            }
-                        } icon: {
-                            Image(systemName: "\(i + 1).circle").whiteWhenSelected()
-                        }
-                        .whiteWhenSelected()
-                    }
-                }
+                chapters(app.readings)
             }
             Section(app.t("Build Your Stack", "Construa sua pilha")) {
                 ForEach(app.book.checkpoints) { checkpoint in
@@ -294,8 +289,42 @@ struct Sidebar: View {
                     .whiteWhenSelected()
                 }
             }
+            Section(app.t("HTTP from Scratch", "HTTP do zero")) {
+                chapters(app.httpReadings)
+            }
+            Section(app.t("Build HTTP", "Construa o HTTP")) {
+                ForEach(app.httpBook.checkpoints) { checkpoint in
+                    NavigationLink(value: Route.checkpoint(checkpoint.id)) {
+                        CheckpointRow(checkpoint: checkpoint, progress: app.progress.progress(checkpoint.id))
+                    }
+                }
+                NavigationLink(value: Route.httpClient) {
+                    SidebarLabel(title: app.t("HTTP Client", "Cliente HTTP"), symbol: "paperplane")
+                }
+            }
         }
         .listStyle(.sidebar)
+    }
+
+    private func chapters(_ list: [Reading]) -> some View {
+        ForEach(Array(list.enumerated()), id: \.element.id) { i, reading in
+            NavigationLink(value: Route.reading(reading.id)) {
+                Label {
+                    HStack(spacing: 6) {
+                        Text(reading.title).lineLimit(1)
+                        Spacer(minLength: 4)
+                        if app.progress.isRead(reading.id) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .rowTint(Theme.pass)
+                                .accessibilityLabel(app.t("read", "lido"))
+                        }
+                    }
+                } icon: {
+                    Image(systemName: "\(i + 1).circle").whiteWhenSelected()
+                }
+                .whiteWhenSelected()
+            }
+        }
     }
 }
 
@@ -366,13 +395,14 @@ private extension View {
     func whiteWhenSelected() -> some View { modifier(WhiteWhenSelected()) }
 }
 
-/// How many stack pieces have passed every test.
+/// How many pieces, of the stack and of HTTP, have passed every test.
 private struct ProgressFooter: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        let total = app.book.checkpoints.count
-        let solved = app.book.checkpoints.filter { app.progress.progress($0.id).solved }.count
+        let all = app.allCheckpoints
+        let total = all.count
+        let solved = all.filter { app.progress.progress($0.id).solved }.count
         let progressText = app.t("\(solved) of \(total) pieces", "\(solved) de \(total) peças")
         VStack(alignment: .leading, spacing: 7) {
             HStack {

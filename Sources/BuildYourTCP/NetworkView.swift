@@ -51,7 +51,7 @@ struct LabControls: View {
     private var scenarioPicker: some View {
         Picker(lang.t("Scenario", "Cenário"), selection: Binding(get: { lab.scenario }, set: { lab.choose($0) })) {
             ForEach(NetworkLab.Scenario.lessons) { Text($0.title(language: lang)).tag($0) }
-            if lab.scenario.isChallenge {
+            if lab.scenario.isExtra {
                 Text(lab.scenario.title(language: lang)).tag(lab.scenario)
             }
         }

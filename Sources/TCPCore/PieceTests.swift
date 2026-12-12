@@ -127,6 +127,7 @@ extension NetworkRunner {
         let context = JSContext(virtualMachine: JSVirtualMachine())!
         let watchdog = Watchdog(context: context)
         context.evaluateScript(engine.stack, withSourceURL: URL(string: "stack.ts"))
+        context.evaluateScript(engine.http, withSourceURL: URL(string: "http.ts"))
         context.evaluateScript(engine.harness, withSourceURL: URL(string: "harness.ts"))
         context.objectForKeyedSubscript("__tests")?.objectForKeyedSubscript("setLang")?.call(withArguments: [language.rawValue])
         context.evaluateScript("(function(){" + tests + "\n})();", withSourceURL: URL(string: "tests.ts"))

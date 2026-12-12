@@ -27,7 +27,7 @@ struct CheckpointInspector: View {
                         .labelsHidden()
                         if panel == .reading {
                             VStack(alignment: .leading, spacing: 10) {
-                                LabelText("Checkpoint \(checkpoint.number)")
+                                LabelText(checkpoint.badge)
                                 Text(reading.title).font(Theme.panelTitle)
                                 MarkdownText(text: reading.text, size: 13.5)
                                 RulesBox(rules: reading.rules)

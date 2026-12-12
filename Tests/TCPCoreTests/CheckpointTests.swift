@@ -4,15 +4,23 @@ import Testing
 
 private let sources = try! StackSources.load(from: StackSources.resourceDirectory)
 private let runner = NetworkRunner(sources: sources)
-private let bookEN = try! CheckpointBook.load(from: StackSources.resourceDirectory, stack: sources.stack, language: .en)
-private let bookPT = try! CheckpointBook.load(from: StackSources.resourceDirectory, stack: sources.stack, language: .pt)
+private let bookEN = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, language: .en)
+private let bookPT = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, language: .pt)
+private let httpEN = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .http, language: .en)
+private let httpPT = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .http, language: .pt)
+/// As peças das duas partes: a pilha TCP e o servidor HTTP.
+private let allIDs = (bookEN.checkpoints + httpEN.checkpoints).map(\.id)
 
 private func book(for language: AppLanguage) -> CheckpointBook {
     language == .pt ? bookPT : bookEN
 }
 
+private func checkpoint(_ id: String, _ language: AppLanguage) -> Checkpoint? {
+    book(for: language).checkpoint(id: id) ?? (language == .pt ? httpPT : httpEN).checkpoint(id: id)
+}
+
 private func results(_ id: String, _ code: String, language: AppLanguage = .en) async throws -> [TestResult] {
-    let checkpoint = try #require(book(for: language).checkpoint(id: id))
+    let checkpoint = try #require(checkpoint(id, language))
     let outcome = await runner.test(checkpoint, code: code, language: language)
     guard case .ran(let results) = outcome else {
         Issue.record("tests did not run (\(language.rawValue)): \(outcome)")
@@ -33,10 +41,10 @@ func checkpointsLoadInOrder(language: AppLanguage) {
     }
 }
 
-@Test(arguments: bookEN.checkpoints.map(\.id))
+@Test(arguments: allIDs)
 func solutionPassesEveryTestInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
-        let checkpoint = try #require(book(for: language).checkpoint(id: id))
+        let checkpoint = try #require(checkpoint(id, language))
         let runs = try await results(checkpoint.id, checkpoint.solution, language: language)
         #expect(runs.count >= 9)
         for run in runs where !run.passed {
@@ -47,10 +55,10 @@ func solutionPassesEveryTestInBothLanguages(id: String) async throws {
 
 /// Starter code loads and fails on an assertion (with expected & actual), not an exception
 /// or timeout, in both English and Portuguese.
-@Test(arguments: bookEN.checkpoints.map(\.id))
+@Test(arguments: allIDs)
 func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
-        let checkpoint = try #require(book(for: language).checkpoint(id: id))
+        let checkpoint = try #require(checkpoint(id, language))
         let runs = try await results(checkpoint.id, checkpoint.starter, language: language)
         let failed = runs.filter { !$0.passed }
         #expect(failed.count >= runs.count - 1)
@@ -154,14 +162,15 @@ func networkRunsWithEverySolutionAsStudentFiles(scenario: String) async throws {
 
 @Test(arguments: AppLanguage.allCases)
 func everyCheckpointAndChapterHasItsReading(language: AppLanguage) throws {
-    for checkpoint in book(for: language).checkpoints {
+    for checkpoint in book(for: language).checkpoints + (language == .pt ? httpPT : httpEN).checkpoints {
         let reading = try #require(checkpoint.reading, "\(checkpoint.id) [\(language.rawValue)] missing reading")
         #expect(!reading.text.isEmpty)
         #expect(!reading.rules.isEmpty)
     }
     let chapters = try Reading.loadAll(from: StackSources.resourceDirectory, language: language)
     #expect(chapters.map(\.id) == ["camadas", "enderecos", "conexao", "perda", "real"])
-    for chapter in chapters {
+    let http = try Reading.loadAll(from: StackSources.resourceDirectory, part: .http, language: language)
+    for chapter in chapters + http {
         #expect(chapter.text.contains("## "))
     }
 }

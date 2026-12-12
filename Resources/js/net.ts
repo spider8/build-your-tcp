@@ -1,5 +1,5 @@
 /* Motor da rede de bolso: relógio virtual, enlaces, hosts, roteador e o registro que a
-   interface lê. Roda depois de stack.ts; as peças do aluno chegam por __net.run. */
+   interface lê. Roda depois de stack.ts e http.ts; as peças do aluno chegam por __net.run. */
 
 interface Pieces {
   ByteStream: typeof ByteStream;
@@ -22,6 +22,9 @@ interface Flow {
   readEvery?: number;
   capacity?: number;
   expectFailure?: boolean;
+  /* Um fluxo HTTP: o cliente manda estes bytes e lê a resposta; em web, um HTTPConnection
+     atende com o handler do app. Sem isso, o fluxo é só bytes de ida. */
+  request?: string;
 }
 
 interface LossContext { link: string; from: string }
@@ -61,6 +64,7 @@ interface FrameView {
 /* var, e não const: o Swift lê __net como propriedade do objeto global. */
 var __net = (() => {
   const REF: Pieces = { ByteStream, Reassembler, TCPReceiver, TCPSender, NetworkInterface, Router };
+  const HTTP_REF: Record<string, unknown> = { parseRequestLine, Headers, RequestParser, defaultHeaders, ResponseWriter, ChunkedBody, HTTPConnection };
   const ownUnwrap = unwrap;
   const seqLen = sequenceLength;
   const ipNum = ipToNumber;
@@ -106,7 +110,24 @@ var __net = (() => {
     return prefixOf(a, length) === prefixOf(b, length);
   }
 
-  function makeScenarios(): Record<string, Scenario> {
+  /* Os pedidos de cada cenário HTTP, byte a byte, como um cliente de verdade mandaria. */
+  function httpRequest(lines: string[], body = ''): string {
+    return lines.join(CRLF) + CRLF + CRLF + body;
+  }
+
+  function makeScenarios(custom?: string): Record<string, Scenario> {
+    const get = (target: string) =>
+      httpRequest(['GET ' + target + ' HTTP/1.1', 'Host: 192.168.7.10', 'User-Agent: ana/1.0', 'Accept: */*']);
+    const echo = t(
+      'name=ana\r\nmessage=first line\r\nsecond line',
+      'nome=ana\r\nrecado=primeira linha\r\nsegunda linha',
+    );
+    const http = (title: string, request: string, limit = 6000, lose?: Scenario['lose']): Scenario => ({
+      title,
+      limit,
+      flows: [{ client: 'ana', server: 'web', port: 80, bytes: request.length, at: 0, request }],
+      lose,
+    });
     return {
       handshake: {
         title: 'Handshake',
@@ -163,7 +184,95 @@ var __net = (() => {
           ctx.link === 'wan' && ctx.from === 'r1' && !!v.tcp && v.tcp.len > 0 && !v.tcp.retransmit &&
           v.tcp.relSeq! >= 2001 && v.tcp.relSeq! < 7001,
       },
+
+      /* HTTP over the pocket network: ana is the client, web runs the app's handler. */
+      'http-get': http('GET /', get('/')),
+      'http-post': http('POST /echo', httpRequest([
+        'POST /echo HTTP/1.1', 'Host: 192.168.7.10', 'Content-Type: text/plain', 'Content-Length: ' + echo.length,
+      ], echo)),
+      'http-errors': http('GET /yourproblem', get('/yourproblem')),
+      'http-chunked': http('GET /stream/5', get('/stream/5')),
+      'http-binary': http('GET /globe.png', get('/globe.png')),
+      'http-long': http(t('GET /book with loss', 'GET /livro com perda'), get(t('/book', '/livro')), 12000, (v, ctx) =>
+        ctx.link === 'wan' && ctx.from === 'web' && v.tcp?.relSeq === 2001 && v.tcp.len > 0 && !v.tcp.retransmit),
+      'http-bad': http(t('Malformed request', 'Pedido malformado'), httpRequest(['get /index.html HTTP/1.0', 'Host: 192.168.7.10'])),
+      'http-custom': http(t('Your request', 'Seu pedido'), custom ?? get('/')),
     };
+  }
+
+  /* The app running on web: the routes of the boot.dev course server, with the pocket network's
+     own pages. It only uses the pieces' public methods, so it runs with the student's pieces. */
+  function utf8(text: string): string {
+    return encodeURIComponent(text).replace(/%([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+  }
+
+  const GLOBE_PNG =
+    '89504e470d0a1a0a0000000d4948445200000010000000100803000000282d0f5300000009504c54450000001e6fd98fc1ffef0bc99b' +
+    '0000000174524e530040e6d8660000003b4944415478da858fd10a00200803ddfeffa333944a66782fb283a19a7500748027bbc131b8' +
+    '0299b762cc8f6088ecb0d009a9cc5be4303d5d9f2b2c809000f12a4938510000000049454e44ae426082';
+
+  function page(title: string, text: string): string {
+    return utf8('<html>\n  <head>\n    <title>' + title + '</title>\n  </head>\n  <body>\n    <h1>' + title +
+      '</h1>\n    <p>' + text + '</p>\n  </body>\n</html>\n');
+  }
+
+  function respond(w: ResponseWriter, code: number, type: string, body: string): void {
+    const headers = defaultHeaders(body.length);
+    headers.replace('Content-Type', type);
+    w.writeStatusLine(code);
+    w.writeHeaders(headers);
+    w.writeBody(body);
+  }
+
+  function webApp(req: HTTPRequest, w: ResponseWriter): void {
+    const target = req.target;
+    if (target === '/yourproblem') {
+      return respond(w, 400, 'text/html', page('400 Bad Request', t('Your request honestly kinda sucked.', 'Seu pedido, sinceramente, deixou a desejar.')));
+    }
+    if (target === '/myproblem') {
+      return respond(w, 500, 'text/html', page('500 Internal Server Error', t('Okay, you know what? This one is on me.', 'Tá bom, sabe de uma coisa? Essa foi culpa minha.')));
+    }
+    if (target === '/') {
+      return respond(w, 200, 'text/html; charset=utf-8', page(t('Hello from web', 'Olá de web'), t(
+        'This page crossed your TCP stack in segments and was put back together, byte by byte, by an HTTP parser.',
+        'Esta página atravessou a sua pilha TCP em segmentos e foi remontada, byte a byte, por um parser de HTTP.',
+      )));
+    }
+    if (target === '/echo' && req.method === 'POST') {
+      return respond(w, 200, req.headers.get('content-type') ?? 'application/octet-stream', req.body);
+    }
+    if (target === '/globe.png') {
+      let png = '';
+      for (let i = 0; i < GLOBE_PNG.length; i += 2) png += String.fromCharCode(parseInt(GLOBE_PNG.slice(i, i + 2), 16));
+      return respond(w, 200, 'image/png', png);
+    }
+    if (target === t('/book', '/livro')) {
+      const line = t(TEXT_EN, TEXT_PT);
+      let text = '';
+      for (let i = 1; text.length < 6000; i++) text += String(i).padStart(3, '0') + ' ' + line + '\n';
+      return respond(w, 200, 'text/plain; charset=utf-8', utf8(text));
+    }
+    const stream = /^\/stream\/(\d+)$/.exec(target);
+    if (stream) {
+      const headers = defaultHeaders(0);
+      headers.delete('Content-Length');
+      headers.replace('Content-Type', 'application/x-ndjson');
+      headers.set('Transfer-Encoding', 'chunked');
+      headers.set('Trailer', 'X-Content-Length');
+      w.writeStatusLine(200);
+      w.writeHeaders(headers);
+      const body = new ChunkedBody(w);
+      let total = 0;
+      for (let i = 0; i < Math.min(Number(stream[1]), 50); i++) {
+        const piece = '{"id": ' + i + ', "url": "http://192.168.7.10' + target + '"}\n';
+        body.write(piece);
+        total += piece.length;
+      }
+      const trailers = new Headers();
+      trailers.set('X-Content-Length', String(total));
+      return body.end(trailers);
+    }
+    respond(w, 404, 'text/html', page('404 Not Found', t('Nothing lives at ', 'Nada mora em ') + target + '.'));
   }
 
   /* Um sorteio que não muda entre execuções: o mesmo quadro tem sempre o mesmo destino. */
@@ -191,21 +300,23 @@ var __net = (() => {
   })();
 
   /* Cada arquivo do aluno devolve tudo o que está no escopo dele; só conta o que ele definiu. */
-  function merge(exports: Record<string, any>[]): Partial<Pieces> {
+  function merge(exports: Record<string, any>[]): Record<string, any> {
     const out: Record<string, any> = {};
     for (const e of exports) {
       for (const [name, value] of Object.entries(e)) {
-        if (typeof value === 'function' && value !== (REF as any)[name]) out[name] = value;
+        if (typeof value === 'function' && value !== (REF as any)[name] && value !== HTTP_REF[name]) out[name] = value;
       }
     }
     return out;
   }
 
-  function run(scenarioName: string, exports: Record<string, any>[], language?: string): string {
+  function run(scenarioName: string, exports: Record<string, any>[], language?: string, custom?: string): string {
     lang = language === 'pt' ? 'pt' : 'en';
-    const scenario = makeScenarios()[scenarioName];
+    const scenario = makeScenarios(custom ?? undefined)[scenarioName];
     if (!scenario) throw new Error(t('Unknown scenario: ', 'Cenário desconhecido: ') + scenarioName);
-    const P: Pieces = { ...REF, ...merge(exports) };
+    const mine = merge(exports);
+    const P: Pieces = { ...REF, ...mine };
+    __useHTTP(mine);
     return JSON.stringify({ ...new Simulation(scenario, P).run(), logs });
   }
 
@@ -733,6 +844,13 @@ var __net = (() => {
     }
   }
 
+  /* A primeira linha de uma mensagem HTTP, para o registro: "GET / HTTP/1.1". */
+  function firstLine(message: string): string {
+    const end = message.indexOf(CRLF);
+    const line = end === -1 ? message : message.slice(0, end);
+    return line.length > 60 ? line.slice(0, 60) + '…' : line;
+  }
+
   /* Uma aplicação cliente e a servidora correspondente. */
   class FlowRun {
     client: Host;
@@ -745,12 +863,20 @@ var __net = (() => {
     private serverClosed = false;
     private lastRead = -Infinity;
     private reported = false;
+    /* Só nos fluxos HTTP: o servidor, o que ele escreveu, e o que voltou para o cliente. */
+    private http: HTTPConnection | null = null;
+    private httpEnded = false;
+    private served = '';
+    private servedPushed = 0;
+    private servedClosed = false;
+    private response = '';
+    private clientClosed = false;
 
     constructor(readonly sim: Simulation, readonly flow: Flow, readonly index: number) {
       this.client = sim.hosts[flow.client];
       this.server = sim.hosts[flow.server] ?? null;
       const sample = t(TEXT_EN, TEXT_PT);
-      this.data = sample.repeat(Math.ceil(flow.bytes / sample.length)).slice(0, flow.bytes);
+      this.data = flow.request ?? sample.repeat(Math.ceil(flow.bytes / sample.length)).slice(0, flow.bytes);
       this.server?.listeners.set(flow.port, [...(this.server.listeners.get(flow.port) ?? []), this]);
     }
 
@@ -771,6 +897,16 @@ var __net = (() => {
       const isn = (ISN[server.name] + this.index * 1_000_003) % TWO_32;
       this.serverConn = new Conn(this.sim, server, this.flow.port, remoteIp, remotePort, isn, true, this.flow.capacity ?? CAPACITY);
       this.app(server.name, t('accepted connection from ', 'aceitou a conexão de ') + remoteIp + ':' + remotePort);
+      if (this.flow.request !== undefined) {
+        this.http = new HTTPConnection(webApp, {
+          push: (data: string) => {
+            if (!this.servedClosed) this.served += String(data);
+          },
+          close: () => {
+            this.servedClosed = true;
+          },
+        });
+      }
       return this.serverConn;
     }
 
@@ -789,20 +925,62 @@ var __net = (() => {
 
     private clientStep(): void {
       const c = this.conn!;
+      const isHTTP = this.flow.request !== undefined;
       if (this.written < this.data.length) {
         const before = c.outbound.bytesPushed();
         c.outbound.push(this.data.slice(this.written, this.written + c.outbound.availableCapacity()));
         this.written += c.outbound.bytesPushed() - before;
-        if (this.written === this.data.length) {
+        if (this.written === this.data.length && isHTTP) {
+          this.app(this.client.name, t('sent ', 'mandou ') + firstLine(this.data) + ' (' + bytes(this.written) + ')');
+        } else if (this.written === this.data.length) {
           c.outbound.close();
           this.app(this.client.name, t('wrote ', 'escreveu ') + bytes(this.written) + t(' and closed sending', ' e fechou o envio'));
         }
       }
       c.push();
-      if (c.inbound.bytesBuffered()) c.inbound.pop(c.inbound.bytesBuffered());
+      if (c.inbound.bytesBuffered()) {
+        if (isHTTP) this.response += c.inbound.peek();
+        c.inbound.pop(c.inbound.bytesBuffered());
+      }
+      /* Com Connection: close, quem marca o fim da resposta é o servidor fechando. */
+      if (isHTTP && !this.clientClosed && c.inbound.isFinished()) {
+        this.clientClosed = true;
+        c.outbound.close();
+        const what = this.response ? firstLine(this.response) : t('nothing', 'nada');
+        this.app(this.client.name, t('received ', 'recebeu ') + what + ' (' + bytes(this.response.length) + t(') and closed', ') e fechou'));
+      }
+    }
+
+    /* O servidor HTTP: entrega ao HTTPConnection tudo o que chega e põe no fio o que ele escreve. */
+    private httpServerStep(): void {
+      const s = this.serverConn!;
+      const http = this.http!;
+      if (s.inbound.bytesBuffered()) {
+        const chunk = s.inbound.peek();
+        s.inbound.pop(chunk.length);
+        this.received += chunk;
+        http.receive(chunk);
+      }
+      if (!this.httpEnded && s.inbound.isFinished()) {
+        this.httpEnded = true;
+        http.end();
+      }
+      if (this.servedPushed < this.served.length) {
+        const before = s.outbound.bytesPushed();
+        s.outbound.push(this.served.slice(this.servedPushed, this.servedPushed + s.outbound.availableCapacity()));
+        this.servedPushed += s.outbound.bytesPushed() - before;
+      }
+      if (!this.serverClosed && this.servedClosed && this.servedPushed === this.served.length) {
+        this.serverClosed = true;
+        s.outbound.close();
+        const what = this.served ? firstLine(this.served) : t('nothing', 'nada');
+        this.app(this.server!.name, t('answered ', 'respondeu ') + what + ' (' + bytes(this.served.length) + t(') and closed', ') e fechou'));
+      }
+      s.push();
     }
 
     private serverStep(now: number): void {
+      if (this.http) return this.httpServerStep();
       const s = this.serverConn!;
       const every = this.flow.readEvery ?? 0;
       if (s.inbound.bytesBuffered() && now - this.lastRead >= every) {
@@ -840,6 +1018,20 @@ var __net = (() => {
 
     summary(settled: boolean) {
       const aborted = !!(this.conn?.aborted || this.serverConn?.aborted);
+      if (this.flow.request !== undefined) {
+        return {
+          client: this.flow.client,
+          server: this.flow.server,
+          dst: this.dstIp + ':' + this.flow.port,
+          bytes: this.data.length,
+          delivered: this.received.length,
+          intact: this.received === this.data && this.response === this.served && this.served.length > 0,
+          closed: settled && !aborted,
+          aborted,
+          expectFailure: false,
+          http: { request: this.data, response: this.response, served: this.served },
+        };
+      }
       return {
         client: this.flow.client,
         server: this.flow.server,

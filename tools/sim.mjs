@@ -9,7 +9,7 @@ const compiler = vm.createContext({});
 vm.runInContext('var self = this;', compiler);
 vm.runInContext(read('Resources/js/sucrase.js'), compiler);
 const strip = c => compiler.__tsStrip(c);
-const source = strip(read('Resources/js/stack.ts')) + '\n' + strip(read('Resources/js/net.ts'));
+const source = ['stack', 'http', 'net'].map(n => strip(read(`Resources/js/${n}.ts`))).join('\n');
 
 const fresh = () => {
   const ctx = vm.createContext({});
@@ -26,6 +26,9 @@ for (const name of all) {
   console.log(`${name}: ${out.status} em ${out.endedAt} ms, ${out.events.length} eventos, ${retx} retransmissões, ${drops} perdas`);
   for (const f of out.flows) {
     console.log(`  ${f.client} → ${f.dst}: ${f.delivered}/${f.bytes} B${f.intact ? ', íntegros' : ''}${f.expectFailure ? ' (falha esperada)' : ''}`);
+  }
+  for (const f of out.flows.filter(f => f.http)) {
+    console.log('  ' + JSON.stringify(f.http.response.slice(0, 400)));
   }
   if (out.crash) console.log('  quebrou:', out.crash.message);
 }

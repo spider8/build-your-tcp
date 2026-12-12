@@ -110,7 +110,9 @@ private struct RunSummary: View {
                     Text(text).fontWeight(.semibold).foregroundStyle(Theme.text)
                     Text(session.nextCheckpoint.map {
                         lang.t("Next piece: \($0.title).", "Próxima peça: \($0.title).")
-                    } ?? lang.t("Your stack is complete.", "A pilha está completa."))
+                    } ?? (session.checkpoint.part == .tcp
+                        ? lang.t("Your stack is complete.", "A pilha está completa.")
+                        : lang.t("Your HTTP server is complete. Try it in the HTTP Client.", "O servidor HTTP está completo. Experimente no Cliente HTTP.")))
                         .font(.callout)
                         .foregroundStyle(Theme.secondary)
                 }

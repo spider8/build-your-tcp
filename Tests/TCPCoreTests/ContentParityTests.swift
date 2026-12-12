@@ -8,8 +8,17 @@ import Testing
 private let resources = StackSources.resourceDirectory
 private let sources = try! StackSources.load(from: resources)
 private let runner = NetworkRunner(sources: sources)
-private let en = try! CheckpointBook.load(from: resources, stack: sources.stack, language: .en)
-private let pt = try! CheckpointBook.load(from: resources, stack: sources.stack, language: .pt)
+private let en = try! CheckpointBook.load(from: resources, sources: sources, language: .en)
+private let pt = try! CheckpointBook.load(from: resources, sources: sources, language: .pt)
+private let httpEN = try! CheckpointBook.load(from: resources, sources: sources, part: .http, language: .en)
+private let httpPT = try! CheckpointBook.load(from: resources, sources: sources, part: .http, language: .pt)
+/// As duas partes juntas, na mesma ordem nos dois idiomas.
+private let allEN = en.checkpoints + httpEN.checkpoints
+private let allPT = pt.checkpoints + httpPT.checkpoints
+
+private func chapters(_ language: AppLanguage) throws -> [Reading] {
+    try Part.allCases.flatMap { try Reading.loadAll(from: resources, part: $0, language: language) }
+}
 
 /// Acentos do português e palavras que não aparecem em inglês técnico.
 private var portuguese: Regex<(Substring, Substring?)> { /[ãõçáéíóúâêôàÃÕÇÁÉÍÓÚÂÊÔ]|\b(não|uma|que|para|dos|das|você|está|são|mas|pelo|pela|quando|então|ainda|depois|antes|isso|esta|este)\b/
@@ -43,8 +52,8 @@ private func file(_ language: AppLanguage, _ path: String) throws -> String {
 }
 
 @Test func checkpointsMatchAcrossLanguages() throws {
-    #expect(en.checkpoints.map(\.id) == pt.checkpoints.map(\.id))
-    for (a, b) in zip(en.checkpoints, pt.checkpoints) {
+    #expect(allEN.map(\.id) == allPT.map(\.id))
+    for (a, b) in zip(allEN, allPT) {
         #expect(a.number == b.number, "\(a.id)")
         #expect(a.pieces == b.pieces, "\(a.id)")
         #expect(a.view == b.view, "\(a.id)")
@@ -56,9 +65,9 @@ private func file(_ language: AppLanguage, _ path: String) throws -> String {
     }
 }
 
-@Test(arguments: en.checkpoints.map(\.id))
+@Test(arguments: allEN.map(\.id))
 func everyTestExistsInBothLanguages(id: String) async throws {
-    let a = try #require(en.checkpoint(id: id)), b = try #require(pt.checkpoint(id: id))
+    let a = try #require(allEN.first { $0.id == id }), b = try #require(allPT.first { $0.id == id })
     let namesEN = await runner.testNames(a, language: .en)
     let namesPT = await runner.testNames(b, language: .pt)
     #expect(!namesEN.isEmpty)
@@ -67,8 +76,8 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 }
 
 @Test func chaptersMatchAcrossLanguages() throws {
-    let a = try Reading.loadAll(from: resources, language: .en)
-    let b = try Reading.loadAll(from: resources, language: .pt)
+    let a = try chapters(.en)
+    let b = try chapters(.pt)
     #expect(a.map(\.id) == b.map(\.id))
     for (x, y) in zip(a, b) {
         let headings = { (text: String) in text.split(separator: "\n").filter { $0.hasPrefix("## ") }.count }
@@ -79,7 +88,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 }
 
 @Test func solutionsKeepOnlyTheirLanguageComments() {
-    for (a, b) in zip(en.checkpoints, pt.checkpoints) {
+    for (a, b) in zip(allEN, allPT) {
         for code in [a.solution, b.solution] {
             #expect(!code.contains("// en:") && !code.contains("// pt:"), "\(a.id)")
         }
@@ -91,14 +100,17 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 
 @Test func englishContentHasNoPortuguese() throws {
     var texts: [(String, String)] = []
-    for checkpoint in en.checkpoints {
-        let dir = "checkpoints/\(checkpoint.id)/"
-        for name in ["checkpoint.json", "starter.ts", "tests.ts"] {
-            texts.append((dir + name, try file(.en, dir + name)))
+    for (part, book) in [("", en), ("http/", httpEN)] {
+        for checkpoint in book.checkpoints {
+            let dir = part + "checkpoints/\(checkpoint.id)/"
+            for name in ["checkpoint.json", "starter.ts", "tests.ts"] {
+                texts.append((dir + name, try file(.en, dir + name)))
+            }
         }
-    }
-    for name in try FileManager.default.contentsOfDirectory(atPath: AppLanguage.en.resourceDirectory(base: resources).appendingPathComponent("readings").path) {
-        texts.append(("readings/" + name, try file(.en, "readings/" + name)))
+        let readings = AppLanguage.en.resourceDirectory(base: resources).appendingPathComponent(part + "readings").path
+        for name in try FileManager.default.contentsOfDirectory(atPath: readings) {
+            texts.append((part + "readings/" + name, try file(.en, part + "readings/" + name)))
+        }
     }
     for (path, text) in texts {
         for (n, line) in text.split(separator: "\n").enumerated() {
@@ -111,7 +123,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 
 @Test func portugueseProseHasNoEnglish() throws {
     var texts: [(String, String)] = []
-    for checkpoint in pt.checkpoints {
+    for checkpoint in allPT {
         texts.append((checkpoint.id + " (enunciado)", checkpoint.summary))
         texts += checkpoint.hints.map { (checkpoint.id + " (dica)", $0) }
         if let reading = checkpoint.reading {
@@ -119,7 +131,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
             texts += reading.rules.map { (checkpoint.id + " (regra)", $0) }
         }
     }
-    for chapter in try Reading.loadAll(from: resources, language: .pt) {
+    for chapter in try chapters(.pt) {
         texts.append((chapter.id, chapter.title + "\n" + chapter.summary + "\n" + chapter.text))
     }
     for (place, text) in texts {

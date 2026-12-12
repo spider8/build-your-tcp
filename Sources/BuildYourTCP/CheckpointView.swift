@@ -129,11 +129,12 @@ private struct CheckpointHeader: View {
     }
 
     private var eyebrow: String {
-        let all = app.book.checkpoints
-        let n = (all.firstIndex { $0.id == session.checkpoint.id } ?? 0) + 1
+        let checkpoint = session.checkpoint
+        let all = app.book(for: checkpoint.part).checkpoints
+        let n = (all.firstIndex { $0.id == checkpoint.id } ?? 0) + 1
         return app.t(
-            "Checkpoint \(session.checkpoint.number) · \(session.checkpoint.fileName) · \(n) of \(all.count)",
-            "Checkpoint \(session.checkpoint.number) · \(session.checkpoint.fileName) · \(n) de \(all.count)"
+            "\(checkpoint.badge) · \(checkpoint.fileName) · \(n) of \(all.count)",
+            "\(checkpoint.badge) · \(checkpoint.fileName) · \(n) de \(all.count)"
         )
     }
 

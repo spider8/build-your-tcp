@@ -5,6 +5,7 @@
 //   node tools/check.mjs reassembler            resumo
 //   node tools/check.mjs reassembler -v         passos de cada teste
 //   node tools/check.mjs reassembler arquivo.ts testa um arquivo qualquer no lugar do aluno
+//   node tools/check.mjs http/headers           um checkpoint da parte HTTP (solução em http.ts)
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -30,19 +31,27 @@ vm.runInContext('var self = this;', compiler);
 vm.runInContext(read('Resources/js/sucrase.js'), compiler);
 const strip = code => compiler.__tsStrip(code);
 
-const meta = JSON.parse(read('Resources', lang, 'checkpoints', id, 'checkpoint.json'));
+/* "http/headers" mora em Resources/<lang>/http/checkpoints/headers, com a solução em http.ts. */
+const isHTTP = id.startsWith('http/');
+const folder = isHTTP ? ['http', 'checkpoints', id.slice(5)] : ['checkpoints', id];
+const meta = JSON.parse(read('Resources', lang, ...folder, 'checkpoint.json'));
 const stack = read('Resources/js/stack.ts');
+const http = read('Resources/js/http.ts');
+const reference = isHTTP ? http : stack;
 
 /* O mesmo recorte que o app mostra como solução. */
 function solution(number) {
-  const marks = [...stack.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
+  const marks = [...reference.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(m => Number(m[1]) === number);
-  if (i < 0) throw new Error('stack.ts não tem o Checkpoint ' + number);
-  const end = i + 1 < marks.length ? marks[i + 1].index : stack.length;
-  return stack.slice(marks[i].index + marks[i][0].length, end).trim() + '\n';
+  if (i < 0) throw new Error('a referência não tem o Checkpoint ' + number);
+  const end = i + 1 < marks.length ? marks[i + 1].index : reference.length;
+  return reference.slice(marks[i].index + marks[i][0].length, end).trim() + '\n';
 }
 
-const exported = ['ByteStream', 'Reassembler', 'wrap', 'unwrap', 'TCPReceiver', 'TCPSender', 'NetworkInterface', 'Router'];
+const exported = [
+  'ByteStream', 'Reassembler', 'wrap', 'unwrap', 'TCPReceiver', 'TCPSender', 'NetworkInterface', 'Router',
+  'parseRequestLine', 'Headers', 'RequestParser', 'defaultHeaders', 'ResponseWriter', 'ChunkedBody', 'HTTPConnection',
+];
 
 /* Igual ao NetworkRunner.wrap do app: o cabeçalho fica na linha 1 do aluno. */
 function wrapUser(js) {
@@ -53,11 +62,12 @@ function wrapUser(js) {
 function suite(label, code) {
   const ctx = vm.createContext({});
   vm.runInContext(strip(stack), ctx, { filename: 'stack.ts' });
+  vm.runInContext(strip(http), ctx, { filename: 'http.ts' });
   vm.runInContext(strip(read('Resources/js/harness.ts')), ctx, { filename: 'harness.ts' });
-  vm.runInContext('(function(){' + strip(read('Resources', lang, 'checkpoints', id, 'tests.ts')) + '\n})();', ctx, { filename: 'tests.ts' });
+  vm.runInContext('(function(){' + strip(read('Resources', lang, ...folder, 'tests.ts')) + '\n})();', ctx, { filename: 'tests.ts' });
   vm.runInContext('var __user = [];', ctx);
   try {
-    vm.runInContext(wrapUser(strip(code)), ctx, { filename: `user/${id}.ts`, timeout: 2000 });
+    vm.runInContext(wrapUser(strip(code)), ctx, { filename: `user/${folder.at(-1)}.ts`, timeout: 2000 });
   } catch (e) {
     console.log(`${label}: não carrega: ${e.message}`);
     return [];
@@ -67,7 +77,7 @@ function suite(label, code) {
     ctx.__index = i;
     ctx.__own = meta.pieces;
     try {
-      runs.push(JSON.parse(vm.runInContext('__tests.run(__index, __user, __own)', ctx, { timeout: 2000 })));
+      runs.push(JSON.parse(vm.runInContext(`__tests.run(__index, __user, __own, ${JSON.stringify(lang)})`, ctx, { timeout: 2000 })));
     } catch (e) {
       runs.push({ name: JSON.parse(ctx.__tests.names())[i], passed: false, steps: [], logs: [], timeout: String(e.message) });
     }
@@ -89,7 +99,7 @@ if (custom) {
   suite('arquivo', readFileSync(custom, 'utf8'));
 } else {
   const ref = suite('solução', solution(meta.number));
-  const starter = suite('código inicial', read('Resources', lang, 'checkpoints', id, 'starter.ts'));
+  const starter = suite('código inicial', read('Resources', lang, ...folder, 'starter.ts'));
   const bad = ref.filter(r => !r.passed).length;
   if (bad) {
     console.log(`\nERRO: a solução falha em ${bad} teste(s).`);

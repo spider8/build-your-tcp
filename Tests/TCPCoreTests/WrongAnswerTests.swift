@@ -4,9 +4,13 @@ import Testing
 
 private let sources = try! StackSources.load(from: StackSources.resourceDirectory)
 private let runner = NetworkRunner(sources: sources)
-private let books = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map {
-    ($0, try! CheckpointBook.load(from: StackSources.resourceDirectory, stack: sources.stack, language: $0))
+private let books = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map { language in
+    (language, Part.allCases.map { try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: $0, language: language) })
 })
+
+private func checkpoint(_ id: String, _ language: AppLanguage) -> Checkpoint? {
+    books[language]?.lazy.compactMap { $0.checkpoint(id: id) }.first
+}
 
 /// Uma resposta errada mas plausível: a solução de referência com um trecho trocado.
 struct WrongAnswer: CustomTestStringConvertible, Sendable {
@@ -69,10 +73,44 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("router", "encaminha com TTL 1", "dgram.ttl <= 1", "dgram.ttl <= 0"),
     .init("router", "a rota padrão /0 não casa", "r.length === 0 || ", ""),
     .init("router", "ignora o próximo salto", "best.nextHop ?? dgram.dst", "dgram.dst"),
+
+    .init("requestline", "aceita método minúsculo", "if (!/^[A-Z]+$/.test(method))", "if (method === '')"),
+    .init("requestline", "aceita HTTP/1.0", "if (version !== 'HTTP/1.1')", "if (!version.startsWith('HTTP/'))"),
+    .init("requestline", "não consome o CRLF", "consumed: end + 2 }", "consumed: end }"),
+    .init("requestline", "guarda a versão com o prefixo", "version: '1.1' }", "version }"),
+    .init("requestline", "aceita partes demais", "if (parts.length !== 3)", "if (parts.length < 3)"),
+
+    .init("headers", "aceita espaço antes dos dois-pontos", "if (!TOKEN.test(name))", "if (name.trim() === '')"),
+    .init("headers", "get diferencia maiúsculas", "return this.fields.get(name.toLowerCase());", "return this.fields.get(name);"),
+    .init("headers", "campo repetido substitui o anterior", "old === undefined ? value : old + ', ' + value", "value"),
+    .init("headers", "linha vazia não consome o CRLF", "return { n: 2, done: true };", "return { n: 0, done: true };"),
+    .init("headers", "valor sem tirar os espaços", "this.set(name, line.slice(colon + 1).trim());", "this.set(name, line.slice(colon + 1));"),
+
+    .init("request", "ignora o Content-Length", "if (done) this.state = this.contentLength() > 0 ? 'body' : 'done';", "if (done) this.state = 'done';"),
+    .init("request", "o corpo engole o buffer inteiro", "const take = this.buffer.slice(0, missing);", "const take = this.buffer;"),
+    .init("request", "aceita corpo maior que o anunciado", "if (this.state === 'done' && this.buffer.length > 0) throw new Error('body longer than Content-Length');", ""),
+    .init("request", "um passo por push", "while (this.state !== 'done') {", "for (let i = 0; i < 1 && this.state !== 'done'; i++) {"),
+
+    .init("response", "frase de status sempre OK", "(REASONS[code] ?? '')", "'OK'"),
+    .init("response", "cabeçalhos sem a linha vazia", "this.out.push(text + CRLF);", "this.out.push(text);"),
+    .init("response", "corpo antes dos cabeçalhos", "this.expect('body');", ""),
+    .init("response", "linha de status com LF", "(REASONS[code] ?? '') + CRLF", "(REASONS[code] ?? '') + '\\n'"),
+    .init("response", "padrão sem Connection: close", "h.set('Connection', 'close');", ""),
+
+    .init("chunked", "tamanho em decimal", "data.length.toString(16)", "String(data.length)"),
+    .init("chunked", "manda o pedaço vazio", "if (data.length === 0) return;", ""),
+    .init("chunked", "fim sem o CRLF final", "this.writer.writeBody(text + CRLF);", "this.writer.writeBody(text);"),
+    .init("chunked", "esquece os trailers", "for (const [name, value] of trailers?.entries() ?? []) text += name + ': ' + value + CRLF;", ""),
+
+    .init("server", "pedido malformado sem 400", "} catch {\n      return this.fail(400, 'Bad Request');", "} catch {\n      return this.close();"),
+    .init("server", "handler quebrado sem 500", "if (!wrote) return this.fail(500, 'Internal Server Error');", ""),
+    .init("server", "pedido cortado fecha calado", "if (this.received > 0) return this.fail(400, 'Bad Request');", ""),
+    .init("server", "continua depois de responder", "if (this.finished || data.length === 0) return;", "if (data.length === 0) return;"),
+    .init("server", "responde antes do pedido completo", "if (!this.parser.done()) return;", ""),
 ]
 
 @Test func everyCheckpointHasWrongAnswers() {
-    for checkpoint in books[.en]!.checkpoints {
+    for checkpoint in books[.en]!.flatMap(\.checkpoints) {
         #expect(wrongAnswers.filter { $0.checkpoint == checkpoint.id }.count >= 4, "\(checkpoint.id)")
     }
 }
@@ -80,7 +118,7 @@ private let wrongAnswers: [WrongAnswer] = [
 /// Os testes de cada checkpoint recusam respostas erradas que um aluno escreveria, nos dois idiomas.
 @Test(arguments: wrongAnswers, AppLanguage.allCases)
 func wrongAnswerIsRejected(_ wrong: WrongAnswer, language: AppLanguage) async throws {
-    let checkpoint = try #require(books[language]?.checkpoint(id: wrong.checkpoint))
+    let checkpoint = try #require(checkpoint(wrong.checkpoint, language))
     let code = checkpoint.solution.replacingOccurrences(of: wrong.find, with: wrong.replace)
     try #require(code != checkpoint.solution, "a solução mudou: ajuste o trecho de \"\(wrong.mistake)\"")
     switch await runner.test(checkpoint, code: code, language: language) {

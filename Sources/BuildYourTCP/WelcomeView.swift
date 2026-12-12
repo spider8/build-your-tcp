@@ -96,6 +96,40 @@ struct WelcomeView: View {
                     )
                 ) { app.route = .challenges }
             }
+            GridRow {
+                httpPart
+                ShortcutCard(
+                    symbol: "paperplane",
+                    title: app.t("HTTP Client", "Cliente HTTP"),
+                    text: app.t(
+                        "Send a request from ana to web through the pocket network and read every byte that comes back.",
+                        "Mande um pedido de ana para web pela rede de bolso e leia cada byte que volta."
+                    )
+                ) { app.route = .httpClient }
+            }
+        }
+    }
+
+    private var httpPart: some View {
+        let pieces = app.httpBook.checkpoints
+        let solved = pieces.filter { app.progress.progress($0.id).solved }.count
+        let next = app.httpReadings.first { !app.progress.isRead($0.id) }
+        return ShortcutCard(
+            symbol: "globe",
+            title: app.t(
+                "HTTP from Scratch · \(solved) of \(pieces.count) pieces",
+                "HTTP do zero · \(solved) de \(pieces.count) peças"
+            ),
+            text: app.t(
+                "An HTTP/1.1 server on top of your TCP: from the request line to chunked responses, following the boot.dev course.",
+                "Um servidor HTTP/1.1 em cima do seu TCP: da linha de pedido às respostas em chunked, no roteiro do curso da boot.dev."
+            )
+        ) {
+            if let next {
+                app.route = .reading(next.id)
+            } else if let piece = app.nextHTTPCheckpoint ?? pieces.first {
+                app.route = .checkpoint(piece.id)
+            }
         }
     }
 
@@ -113,16 +147,23 @@ struct WelcomeView: View {
                     : "Checkpoint \(next.number): \(next.concept).",
                 prominent: true
             ) { app.route = .checkpoint(next.id) }
+        } else if let next = app.nextHTTPCheckpoint {
+            ShortcutCard(
+                symbol: "arrow.right.circle.fill",
+                title: app.t("The stack is yours. Next, HTTP: \(next.title)", "A pilha é sua. Agora o HTTP: \(next.title)"),
+                text: "HTTP \(next.number): \(next.concept).",
+                prominent: true
+            ) { app.route = .checkpoint(next.id) }
         } else {
             ShortcutCard(
                 symbol: "checkmark.seal.fill",
-                title: app.t("The whole stack is yours", "A pilha é toda sua"),
+                title: app.t("The stack and the server are yours", "A pilha e o servidor são seus"),
                 text: app.t(
-                    "All \(app.book.checkpoints.count) pieces passed every test. Turn on My pieces in the network and watch it all run.",
-                    "As \(app.book.checkpoints.count) peças passaram em todos os testes. Ligue Minhas peças na rede e veja tudo rodando."
+                    "All \(app.allCheckpoints.count) pieces passed every test. Turn on My pieces in the HTTP Client and watch a page cross your whole stack.",
+                    "As \(app.allCheckpoints.count) peças passaram em todos os testes. Ligue Minhas peças no Cliente HTTP e veja uma página atravessar a sua pilha inteira."
                 ),
                 prominent: true
-            ) { app.route = .network }
+            ) { app.route = .httpClient }
         }
     }
 
@@ -234,7 +275,7 @@ private struct AppLayer: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(lang.t("Application", "Aplicação")).font(.body.weight(.semibold)).foregroundStyle(Stage.text)
-                Text(lang.t("reads and writes bytes", "lê e escreve bytes")).font(.subheadline).foregroundStyle(Stage.muted)
+                Text(lang.t("reads and writes bytes; on web, HTTP", "lê e escreve bytes; em web, o HTTP")).font(.subheadline).foregroundStyle(Stage.muted)
             }
             Spacer()
             Text(lang.t("built-in", "do app")).font(.caption.weight(.semibold)).foregroundStyle(Stage.muted)

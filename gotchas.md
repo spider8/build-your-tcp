@@ -196,3 +196,31 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
 - **A solução vem de `stack.ts`, que é um só para os dois idiomas.** Os comentários dentro de
   um checkpoint vão em pares `// en:` e `// pt:`; `CheckpointBook.section` deixa só a linha
   do idioma. Comentário sem etiqueta aparece igual nos dois.
+
+## HTTP do zero
+
+- **As peças do HTTP se chamam pelo nome global** (`RequestParser` usa `Headers` e
+  `parseRequestLine`, `HTTPConnection` usa `RequestParser` e `ResponseWriter`). Exportar a
+  peça do aluno não basta: sem `__useHTTP(mine)`, que reatribui esses nomes em `http.ts` antes
+  da execução, só a peça mais de fora seria dele e o resto continuaria a referência. Os testes
+  nunca chamam `__useHTTP`: lá cada peça roda isolada, contra as de referência.
+- **O `MarkdownText` não desenha tabela nem lista numerada.** Só parágrafo, `## `, `- ` e
+  bloco de código. Uma tabela comparando TCP e UDP virou bloco de código alinhado à mão, e as
+  listas numeradas viraram tópicos. O renderizador de leitura é o mesmo nos capítulos e nas
+  leituras dos checkpoints.
+- **`Headers` guarda o nome em minúsculas**, então a resposta sai com `content-length:` e o
+  trailer com `x-content-length:`. É válido (nome de campo não diferencia maiúsculas), mas
+  um teste que compare o nome do trailer com `X-Content-Length` falha. Compare em minúsculas.
+- **Uma string é um byte por caractere.** A página em português tem acentos, então o servidor
+  converte para UTF-8 (`utf8()` em `net.ts`) antes de medir o `Content-Length`. O cliente mostra
+  os bytes fora do ASCII como `\xC3\xA1` na resposta crua, e o corpo decodificado embaixo.
+- **Resposta errada que só muda a mensagem de erro não é resposta errada.** "Aceitar dados depois
+  do fim" no `RequestParser` passava em todos os testes porque o teste de corpo maior que o
+  `Content-Length` já lança o erro. Antes de incluir uma variação em `WrongAnswerTests`, veja se
+  ela muda algum comportamento observável; se não muda, troque a variação, não o teste.
+- **"Partes de mais" na linha de pedido precisa de uma quarta parte depois da versão.**
+  `GET /a /b HTTP/1.1` já falha pela versão (`/b`), então quem só olha as três primeiras partes
+  passava. O teste ganhou `GET / HTTP/1.1 extra`.
+- **Na VM, a captura em sequência falha a cada duas vezes** ("could not create image from
+  window"): o `winid` acha a janela do app que acabou de fechar. O `shoot-http.sh` da VM tenta de
+  novo até seis vezes com um segundo de intervalo.

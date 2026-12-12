@@ -4,10 +4,12 @@
 #   ./build.sh debug    build in debug mode
 #   ./build.sh run      build, close any running instance, and launch the new one
 #   ./build.sh run -route network   open directly on a screen (welcome, network, sender,
-#                                   challenges, checkpoint:<id>, reading:<id>)
+#                                   challenges, http-client, checkpoint:<id>, reading:<id>)
 #   ./build.sh run -route sender -scenario janela -step 60
 #                                   open the lab on a scenario (handshake, perda, janela,
-#                                   roteamento, desafio-rajada, ...) and step
+#                                   roteamento, desafio-rajada, ...) and step; with
+#                                   -route http-client, an HTTP request (http-get, http-post,
+#                                   http-chunked, http-binary, http-long, http-bad, ...)
 #   ./build.sh run -lang pt         override display language (en, pt)
 #   ./build.sh run -appearance light   override appearance (light, dark, light-hc, dark-hc)
 #   ./build.sh run -window 1100x680    open the window at a given size (never below minimum)

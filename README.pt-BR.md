@@ -8,7 +8,8 @@
 
 <p align="center">
 Um app nativo para macOS em que você escreve, peça por peça, a pilha TCP/IP de dois computadores<br>
-e a vê rodando numa rede simulada: ARP, roteador, perdas, janela e retransmissão, passo a passo.
+e a vê rodando numa rede simulada: ARP, roteador, perdas, janela e retransmissão, passo a passo.<br>
+Depois você escreve por cima dela um servidor HTTP/1.1, da linha de pedido às respostas em chunked.
 </p>
 
 <p align="center">
@@ -28,6 +29,7 @@ e a vê rodando numa rede simulada: ARP, roteador, perdas, janela e retransmiss�
 - **Emissor e retransmissão:** a conexão vista por quem manda os dados, com diagrama de sequência, gráfico tempo × sequência no estilo do tcptrace e a janela do emissor.
 - **Fundamentos:** cinco capítulos para ler antes ou no meio dos checkpoints, com exemplos tirados de execuções reais da rede.
 - **4 desafios:** a pilha inteira sob perdas pesadas, um leitor lento e duas conexões ao mesmo tempo, com prazo no relógio virtual.
+- **HTTP do zero:** mais cinco capítulos e 6 checkpoints com 74 testes que montam um servidor HTTP/1.1, no roteiro do curso ["Learn the HTTP Protocol in Go" da boot.dev](https://www.boot.dev/courses/learn-http-protocol-golang). O **Cliente HTTP** manda pedidos de `ana` para `web` pela rede de bolso e mostra cada byte que volta.
 - **Português e inglês:** interface, capítulos, checkpoints, dicas e mensagens dos testes existem nos dois idiomas. O app abre em português quando ele é o primeiro idioma nos Ajustes do macOS, e em inglês nos outros casos; o menu **Idioma** (ou o seletor nas Boas-vindas) troca na hora e guarda a escolha. Em inglês o app se chama *Build Your TCP*, que é também o nome do pacote.
 
 ## Construa sua pilha
@@ -86,6 +88,25 @@ Os testes olham uma peça de cada vez. Os desafios olham a pilha inteira, com as
 
 A perda é sorteada por um hash do número do quadro, então toda execução é igual e dá para comparar a sua com a da referência. Passar nos testes e perder o prazo costuma apontar para um emissor que espera mais do que precisa.
 
+## HTTP do zero
+
+A segunda parte põe uma aplicação em cima da pilha. Cinco capítulos apresentam o padrão primeiro: **O que é HTTP**, **Um fluxo, não mensagens**, **A requisição por dentro**, **Respostas e status** e **Bytes, HTTP/2 e HTTP/3**. Depois, seis checkpoints montam o servidor que roda em `web`, com o mesmo editor e o mesmo tipo de teste da pilha:
+
+| # | Peça | O que ensina |
+| --- | --- | --- |
+| 1 | `parseRequestLine` | método, alvo e versão, e quando uma linha está completa |
+| 2 | `Headers` | linhas de campo, nomes sem diferença de maiúsculas, campos repetidos |
+| 3 | `RequestParser` | uma máquina de estados alimentada aos pedaços, corpo pelo `Content-Length` |
+| 4 | `ResponseWriter` | linha de status, cabeçalhos e corpo, nessa ordem |
+| 5 | `ChunkedBody` | a codificação chunked e os trailers |
+| 6 | `HTTPConnection` | o servidor: 400 para pedido malformado, 500 quando o handler quebra |
+
+A ordem segue o curso da boot.dev, que escreve o mesmo servidor em Go sobre um socket de verdade. Aqui o socket é a rede de bolso: os bytes que o servidor lê saem do seu `Reassembler`, e os que ele escreve vão pelo seu `TCPSender`.
+
+![Cliente HTTP recebendo uma resposta em chunked](docs/screenshots/pt-BR/http-client.png)
+
+O **Cliente HTTP** manda um pedido de `ana` e o mostra ao lado da resposta crua, com os CRLFs e os bytes fora do ASCII à vista, e embaixo o que `ana` leu: status, campos e o corpo como texto, pedaços ou imagem. Os pedidos cobrem uma página, um eco de POST, um 400, um fluxo em chunked com trailer, um PNG binário, uma página longa que perde um segmento no caminho, um pedido malformado e um que você mesmo escreve. **Minhas peças** vale aqui também, e **Ver na rede** abre a mesma troca na rede de bolso, quadro a quadro.
+
 ## Como rodar
 
 Requisitos: macOS 26 ou mais novo e Xcode 26 (ou o toolchain do Swift 6.2). Não há dependências externas.
@@ -98,7 +119,7 @@ git clone https://github.com/spider8/build-your-tcp.git
 cd build-your-tcp && ./build.sh run
 ```
 
-O `build.sh` compila em release, compila o ícone e monta `build/Build Your TCP.app`. Com `run`, ele também abre o app. Dá para abrir direto numa tela, por exemplo `./build.sh run -route sender` ou `-route checkpoint:reassembler`. Os outros argumentos estão no cabeçalho do `build.sh`: `-lang en|pt` (força um idioma só naquela execução), `-appearance dark`, `-scenario perda -step 36`, `-window 1440x900` e `-test solution`, que roda os testes ou os desafios ao abrir sem gravar nada no progresso.
+O `build.sh` compila em release, compila o ícone e monta `build/Build Your TCP.app`. Com `run`, ele também abre o app. Dá para abrir direto numa tela, por exemplo `./build.sh run -route sender`, `-route checkpoint:reassembler` ou `-route http-client -scenario http-chunked`. Os outros argumentos estão no cabeçalho do `build.sh`: `-lang en|pt` (força um idioma só naquela execução), `-appearance dark`, `-scenario perda -step 36`, `-window 1440x900` e `-test solution`, que roda os testes ou os desafios ao abrir sem gravar nada no progresso.
 
 A janela precisa de pelo menos 1160 × 732 pt (680 de conteúdo mais a barra de ferramentas) com a barra lateral e o painel abertos.
 
@@ -110,13 +131,14 @@ O progresso (código de cada checkpoint, dicas abertas, capítulos lidos, desafi
 swift test
 ```
 
-Os 52 testes (19 s) conferem, em português e em inglês, que:
+Os 65 testes (20 s) conferem, em português e em inglês, que:
 
-- a solução de cada checkpoint passa em todos os testes e o código inicial não passa;
-- 34 respostas erradas plausíveis, de quatro a oito por checkpoint, falham em pelo menos um teste nos dois idiomas;
+- a solução de cada checkpoint passa em todos os testes e o código inicial não passa, nas duas partes;
+- 62 respostas erradas plausíveis, de quatro a oito por checkpoint, falham em pelo menos um teste nos dois idiomas;
 - um laço infinito derruba só o teste em que está;
 - os quatro cenários e os quatro desafios rodam com as soluções entrando como arquivos do aluno;
 - a referência vence todos os desafios, e um emissor que nunca volta o RTO ao inicial perde o prazo;
+- o servidor de referência responde a todos os pedidos HTTP, as peças do aluno substituem as de referência dentro do servidor, e o leitor de mensagens do cliente aponta corpo cortado e chunk quebrado;
 - os dois idiomas têm os mesmos checkpoints, dicas, testes e seções de capítulo, o mesmo código inicial e a mesma solução fora dos comentários, nenhum português sobrando no texto em inglês e nenhum inglês na prosa em português.
 
 Há também dois scripts em Node, que rodam a mesma pilha fora do app:
@@ -129,7 +151,7 @@ node tools/check.mjs sender -v
 node tools/sim.mjs perda desafio-rush
 ```
 
-O `check.mjs` roda os testes de um checkpoint com a solução e com o código inicial. O `sim.mjs` roda cenários e resume cada execução.
+Num checkpoint do HTTP, ponha a parte antes do id: `node tools/check.mjs http/request`. O `check.mjs` roda os testes de um checkpoint com a solução e com o código inicial. O `sim.mjs` roda cenários e resume cada execução.
 
 ## Como é feito
 
@@ -142,11 +164,12 @@ O `check.mjs` roda os testes de um checkpoint com a solução e com o código in
 ```
 Sources/
   TCPCore/         ponte com o JavaScriptCore, checkpoints, simulação, desafios e idiomas
-  BuildYourTCP/    o app: boas-vindas, checkpoints, rede de bolso, emissor, desafios
+  BuildYourTCP/    o app: boas-vindas, checkpoints, rede de bolso, emissor, desafios, cliente HTTP
 Resources/
-  js/              stack.ts (a pilha de referência), net.ts (o motor), harness.ts (os testes)
-  en/              checkpoints e capítulos de Fundamentos em inglês
-  pt/              checkpoints e capítulos de Fundamentos em português
+  js/              stack.ts (a pilha de referência), http.ts (o servidor HTTP de referência),
+                   net.ts (o motor), harness.ts (os testes)
+  en/              checkpoints e capítulos em inglês; http/ tem a parte do HTTP
+  pt/              checkpoints e capítulos em português; http/ tem a parte do HTTP
 Tests/             testes do TCPCore
 tools/             check.mjs e sim.mjs, para rodar a pilha no Node
 Icon/              o ícone (.icon com as camadas em SVG) e os scripts que o geram e compilam

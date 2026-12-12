@@ -58,3 +58,8 @@ Cada fase termina compilando, com testes passando, e espera aprovação antes da
 4. **Emissor e Boas-vindas.** Diagrama de sequência, tempo × sequência, janela do emissor e
    mapa da pilha.
 5. **Leituras e acabamento.** Textos de cada checkpoint, desafios, README e gotchas.
+6. **HTTP do zero (dezembro de 2026).** Segunda parte, no roteiro do curso "Learn the HTTP
+   Protocol in Go" da boot.dev: cinco capítulos sobre o padrão, seis checkpoints
+   (`parseRequestLine`, `Headers`, `RequestParser`, `ResponseWriter`, `ChunkedBody`,
+   `HTTPConnection`) com a referência em `Resources/js/http.ts`, e o Cliente HTTP, que manda
+   pedidos de `ana` para `web` pela rede de bolso e mostra a resposta crua e lida.

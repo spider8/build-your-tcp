@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="160" alt="Build Your TCP icon"></p>
+<!-- Generated from https://github.com/spider8/learn-things/tree/main/docs/courses/tcp. Edit it there; this file is overwritten. -->
 
 <h1 align="center">Build Your TCP</h1>
 
@@ -7,176 +7,181 @@
 <p align="center"><strong>English</strong> · <a href="README.pt-BR.md">Português</a></p>
 
 <p align="center">
-A native macOS app where you build, piece by piece, the TCP/IP stack of two computers<br>
-and watch it run on a simulated network: ARP, router, packet loss, sliding window, and retransmission, step by step.<br>
+You build, piece by piece, the TCP/IP stack of a few computers<br>
+and watch it run on a simulated network: ARP, a router, packet loss, the sliding window, and retransmission, one event at a time.<br>
 Then you write an HTTP/1.1 server on top of it, from the request line to chunked responses.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26+">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
+  <img src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white" alt="Swift 6.2">
   <img src="https://img.shields.io/badge/SwiftUI-Liquid%20Glass-0A84FF" alt="SwiftUI">
   <img src="https://img.shields.io/badge/TypeScript-JavaScriptCore-3178C6?logo=typescript&logoColor=white" alt="TypeScript on JavaScriptCore">
 </p>
 
-![Welcome screen with the stack map](docs/screenshots/welcome.png)
+Part of [Learn Things](https://github.com/spider8/learn-things/blob/main/README.md), nine hands-on courses in one macOS app.
+
+![Pocket Network in the Mid-stream loss scenario: ana, bia, r1 and web on the map, the event list below, and the state of ana's connection in the inspector](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/tcp.png)
 
 ## What's inside
 
-- **6 checkpoints** with 91 tests. Each one is a piece of the stack: the byte queue, the reassembler, the receiver, the sender, the network interface with ARP, and the router. You write them in TypeScript right inside the app.
-- **Pocket Network:** two computers on the same LAN (`ana` and `bia`), a router (`r1`), a server (`web`), and an unresponsive ISP. The engine runs everything on a virtual clock, frame by frame.
-- **My pieces:** a toggle swaps the reference pieces for yours. The network runs your code, and if it breaks, the app points straight to the piece and line.
-- **Sender & Retransmission:** the connection from the sender's perspective, with a sequence diagram, a tcptrace-style time × sequence chart, and the sender window.
-- **Fundamentals:** five chapters to read before or alongside the checkpoints, with examples taken from real runs of the network.
-- **4 challenges:** the entire stack under heavy loss, a slow reader, and two concurrent connections, with a virtual-clock deadline.
-- **HTTP from Scratch:** five more chapters and 6 checkpoints with 74 tests that build an HTTP/1.1 server, inspired by [boot.dev's "Learn the HTTP Protocol in Go"](https://www.boot.dev/courses/learn-http-protocol-golang). The **HTTP Client** sends requests from `ana` to `web` through the pocket network and shows every byte that comes back.
-- **English and Brazilian Portuguese:** interface, chapters, checkpoints, hints, and test messages exist in both. The app opens in Portuguese when it is the first language in macOS settings and in English otherwise; the **Language** menu (or the picker on the Welcome screen) switches live and remembers the choice.
+- **12 checkpoints with 165 tests**, in two parts. **Build Your Stack** has 6 pieces and 91 tests: the byte queue, the reassembler, the receiver, the sender, the network interface with ARP, and the router. **Build HTTP** has 6 pieces and 74 tests that turn the stack into a web server. You write every piece in TypeScript inside the app, and each one has a reading, three hints, and the reference solution.
+- **Pocket Network:** two computers on one LAN (`ana` and `bia`), a router (`r1`), a server (`web`), and an ISP that never answers. The engine runs everything on a virtual clock, frame by frame, in 4 lesson scenarios.
+- **My pieces:** a switch swaps the reference pieces for yours. The network runs your code, and when it breaks, the app names the piece and the line.
+- **Sender & Retransmission:** the same connection from the sending side, with a sequence diagram, a tcptrace-style time × sequence chart, and the sender window.
+- **10 chapters:** 5 in **Fundamentals**, for the stack, and 5 in **HTTP from Scratch**, for the protocol. Their examples come from the scenarios you can open in the network.
+- **4 challenges:** the whole stack under heavy loss, a slow reader, and two connections at once, each with a deadline on the virtual clock.
+- **HTTP Client:** 7 ready-made requests and one you type yourself, sent from `ana` to `web` through the pocket network, with every byte of the answer on screen.
+- **English and Brazilian Portuguese:** chapters, statements, hints, test names, and the comments in the starter code exist in both.
+
+## Overview and the stack map
+
+The course opens on the map of your stack. On the left are the layers that run on `ana` and `web`, from the application down to the network interface; in the middle, the router with `r1`'s routing table, and the links with their latency. Each piece is marked as yours (it passes every test), started, or still the built-in one. Below the map, a card continues with the next piece, and shortcuts lead to the chapters and the labs.
+
+![Overview: the stack map of ana and web, r1 in the middle, and the selected piece in the inspector](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/courses/tcp/overview.png)
+
+Clicking a piece opens it in the inspector: what you write, the chapter that explains it, its test score, where it runs (`ana`, `bia`, and `web`, or only `r1` for the router), and whether the network is running your version or the reference. From there, **Start this piece** (or **Open checkpoint**, once started) goes to the code and **View in Pocket Network** to a run.
 
 ## Build Your Stack
 
-Each checkpoint includes a reading (why the piece exists and its golden rules), the spec and contract, a syntax-highlighted TypeScript editor, and a test suite. **⌘↩** runs the tests. Each test is a sequence of steps ("do this, check that"), and when a step fails the app shows the expected value, the actual value, and the line in your file.
+Each checkpoint has the statement with the contract, a TypeScript editor with syntax highlighting, and the test list. **Run Tests** (⌘↩) runs them. A test is a list of steps ("do this, check that"), and when a step fails the app shows the expected value, the actual one, and the line in your file. When the code does not compile or a test fails, **Explain** asks the Mac's on-device model what went wrong.
 
-![Reassembler checkpoint with the byte tape](docs/screenshots/checkpoint.png)
+![Reassembler checkpoint with its tests passing and the byte tape above the steps](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/courses/tcp/checkpoint.png)
 
-In the Reassembler, the byte tape shows byte by byte what your piece buffered alongside what the reference implementation would buffer. Hints unlock one at a time, and the solution is a click away (with confirmation).
+In the Reassembler, the byte tape shows, step by step, what your piece wrote and buffered next to what the reference piece would. The inspector switches between the **Reading** (why the piece exists, and its rules) and the **Spec**. Hints open one at a time, and the solution sits behind a confirmation. Once every test passes, **Compare** shows the reference piece, ready to copy or load into the editor.
 
 | # | Piece | What it teaches |
 | --- | --- | --- |
 | 0 | `ByteStream` | a bounded byte queue |
 | 1 | `Reassembler` | out-of-order substrings become a stream |
-| 2 | `TCPReceiver` | 32-bit sequence numbers, ack, and window |
+| 2 | `TCPReceiver` | 32-bit sequence numbers, acks, and window |
 | 3 | `TCPSender` | window, timer, and retransmission |
 | 5 | `NetworkInterface` | ARP, from IP address to MAC address |
 | 6 | `Router` | longest-prefix match and TTL |
 
-The numbering follows [Stanford's CS 144](https://cs144.github.io/), where the idea comes from. Checkpoint 4, which measures the real Internet, does not fit in a pocket network.
+The numbering follows [Stanford's CS 144](https://cs144.github.io/), where the idea comes from. Checkpoint 4 of CS 144 measures the real Internet, which a simulated network has no room for.
 
 ## Pocket Network
 
-Four scenarios, each with a lesson: **Handshake**, **Mid-stream loss**, **Full window**, and **Routing**. The player advances one event at a time, and a sentence narrates what just happened. Frames fly along the wires, and clicking any frame opens the envelope layer by layer: Ethernet, IPv4, and TCP. The inspector shows the state of every connection, with sender and receiver side by side.
+Four scenarios, each with a lesson: **Handshake**, **Mid-stream loss**, **Full window**, and **Routing**. The player moves one event at a time (⌘→ and ⌘←), and a sentence says what just happened. Frames travel along the links, and a lost one stops halfway with an ×.
 
-![Pocket Network in the Mid-stream loss scenario](docs/screenshots/network.png)
+![Pocket Network at the step where the link drops segment 1001, with the lost frame's Ethernet, IPv4, and TCP headers in the inspector](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/courses/tcp/network-loss.png)
 
-With **My pieces**, the engine runs the code you wrote instead of the reference implementation. If a piece throws an exception or returns something outside its contract, the simulation stops right there and tells you which piece failed.
+The inspector opens the frame of the current step, or any frame you click, layer by layer: Ethernet, ARP or IPv4, and TCP, with the flags, the window, and sequence numbers either relative or as they go on the wire. Below it sit the open connections, sender and receiver side by side: bytes in flight, retransmissions, RTO, ack, window, and bytes delivered.
+
+With **My pieces**, the engine runs the code you wrote instead of the reference. If a piece throws an exception or returns something outside its contract, the run stops there and names the piece, with the line of the exception.
 
 ## Sender & Retransmission
 
-The same run, seen from the side sending data. On the left, the sequence diagram between `ana` and `web`: the lost arrow stops mid-wire with an ×, and the quiet time waiting for the timer collapses into a break (`≈ 1.0 s quiet`). On the right, the time × sequence chart plots sent segments, retransmissions, the ack staircase, and the window edge.
+The same run, seen from the side sending the data. On the left, the sequence diagram between `ana` and `web`: the lost arrow stops mid-wire, and the time spent waiting for the timer collapses into a break (`≈ 1.0 s quiet`). On the right, the time × sequence chart plots sent segments, retransmissions, the ack staircase, and the window edge.
 
-![Sender & Retransmission](docs/screenshots/sender.png)
+![Sender & Retransmission in the Mid-stream loss scenario, with the sequence diagram, the time × sequence chart, and the sender window](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/courses/tcp/sender.png)
 
-Below sit the sender window in sequence numbers (acked, in flight, window room, lost), the queue of outstanding segments, and the timer state: RTO, deadline, consecutive retransmissions, and next seq.
+Below sit the sender window in sequence numbers (acked, in flight, room left, lost), the queue of segments waiting for an ack, and the timer: RTO, when it expires, retransmissions in a row, and the next seq. The inspector explains the current moment, such as a timer that expired and the RTO it doubled to.
 
 ## Fundamentals
 
-Five concise chapters, in order: **Layers and envelopes**, **MAC, IP, and port**, **A full connection**, **Loss, window, and time**, and **What a real TCP adds**. All timings and numbers come straight from real runs of the scenarios.
-
-![A full connection chapter](docs/screenshots/reading.png)
+Five short chapters, in order: **Layers and envelopes**, **MAC, IP, and port**, **A full connection**, **Loss, window, and time**, and **What a real TCP adds**. Their examples come from the scenarios, and each chapter ends with a **Try it** that says which scenario to open and what to look for. The last chapter lists what the pocket network leaves out: congestion control, checksums, MSS and Nagle, a measured RTO, TIME_WAIT, and header options.
 
 ## Challenges
 
-Unit tests inspect one piece at a time. Challenges test the entire stack together, combining the pieces you started with the reference stack for the rest. You win by delivering every byte intact and closing all connections before the deadline.
+Checkpoint tests look at one piece at a time. A challenge runs the whole stack, with the pieces you started and the reference for the rest, and you win by delivering every byte intact and closing every connection before the deadline. A challenge only counts when it ran with at least one piece of yours.
 
-![Challenges](docs/screenshots/challenges.png)
+![Challenges after a run with the reference solutions loaded as your pieces, each with its time against the deadline](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/courses/tcp/challenges.png)
 
 | Challenge | Scenario | Deadline |
 | --- | --- | --- |
-| Burst | five consecutive segments dropped on their first pass | 8 s |
-| Slow reader | `web` accepts 800 bytes and reads 100 every 100 ms | 20 s |
-| Rush hour | `ana` and `bia` each send 20 KB to the same port, with 15% loss | 4 s |
-| Lossy link | 64 KB over a link that drops one in every five segments | 100 s |
+| Burst | `ana` sends 10,000 bytes and five segments in a row are dropped, only on their first pass | 8 s |
+| Slow reader | `web` takes 800 bytes at a time and reads 100 every 100 ms, while `ana` sends 12,000 | 20 s |
+| Rush hour | `ana` and `bia` each send 20,000 bytes to the same port, with 15% loss | 4 s |
+| Lossy link | 64 KB over a link that drops one in five segments, data and acks | 100 s |
 
-Packet drops are determined by a hash of the frame number, so every run is deterministic and you can compare your stack against the reference. Passing unit tests but missing a deadline usually points to a sender waiting longer than necessary.
+Each run is drawn against the deadline next to the reference's time, and **View in network** opens it frame by frame. Drops come from a hash of the frame number, not a random generator, so every run is the same and yours can be compared with the reference. Passing the unit tests and missing a deadline usually means a sender that waits longer than it should.
 
 ## HTTP from Scratch
 
-The second part puts an application on top of the stack. Five chapters cover the standard first: **What HTTP is**, **A stream, not messages**, **Inside the request**, **Responses and status**, and **Bytes, HTTP/2, and HTTP/3**. Then six checkpoints build the server `web` runs, with the same editor and the same kind of tests as the stack:
+The second part puts an application on top of the stack. Five chapters cover the protocol first: **What HTTP is**, **A stream, not messages**, **Inside the request**, **Responses and status**, and **Bytes, HTTP/2, and HTTP/3**. Then six checkpoints build the server `web` runs, with the same editor and the same kind of tests:
 
 | # | Piece | What it teaches |
 | --- | --- | --- |
-| 1 | `parseRequestLine` | method, target, and version, and when a line is complete |
-| 2 | `Headers` | field lines, case-insensitive names, repeated fields |
-| 3 | `RequestParser` | a state machine fed in arbitrary pieces, body by `Content-Length` |
+| 1 | `parseRequestLine` | the first line of a request, found in a byte stream |
+| 2 | `Headers` | name: value fields, one per line, up to the empty line |
+| 3 | `RequestParser` | a state machine that joins the line, the headers, and the body |
 | 4 | `ResponseWriter` | status line, headers, and body, in that order |
-| 5 | `ChunkedBody` | chunked transfer coding and trailers |
-| 6 | `HTTPConnection` | the server: 400 for malformed requests, 500 when the handler breaks |
+| 5 | `ChunkedBody` | a body in chunks, without knowing its size up front |
+| 6 | `HTTPConnection` | one TCP connection, one request, a handler, and the response |
 
-The order is inspired by boot.dev's course, which builds the same server in Go over a real socket. Here the socket is the pocket network: the bytes the server reads come out of your `Reassembler`, and the bytes it writes go out through your `TCPSender`.
+There is no real socket here: the bytes the server reads come out of your `Reassembler`, and the bytes it writes leave through your `TCPSender`. A malformed request gets a 400, and a handler that breaks gets a 500.
 
-![HTTP Client fetching a PNG](docs/screenshots/http-client.png)
+![HTTP Client after GET /stream/5: the request, the raw chunked response, and the five chunks and the trailer that ana read](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/courses/tcp/http-client.png)
 
-The **HTTP Client** sends a request from `ana` and shows it next to the raw response, with CRLFs and non-ASCII bytes made visible, and below them what `ana` read: status, fields, the body as text, chunks, or an image. The requests cover a page, a POST echo, a 400, a chunked stream with a trailer, a binary PNG, a long page that loses a segment on the way, a malformed request, and one you type yourself. **My pieces** works here too, and **View in network** opens the same exchange in the Pocket Network, frame by frame.
+The **HTTP Client** sends a request from `ana` and shows it next to the raw response, with CRLFs and non-ASCII bytes made visible, and below them what `ana` read: status, fields, the body as text, the chunks and trailers, or an image. The ready-made requests are a page (`GET /`), a POST echo, a 400 the application chooses (`GET /refuse`), a chunked stream with a trailer (`GET /stream/5`), a 150-byte PNG, a 6 KB page that loses a segment on the WAN, and a malformed request. The eighth is the one you type. **My pieces** works here too, the inspector says whose pieces served the answer, and **View in network** opens the same exchange in the Pocket Network.
 
-## Running
+## How it's checked
 
-Requirements: macOS 26 or newer and Xcode 26 (or the Swift 6.2 toolchain). Zero external dependencies.
+The `TCPCoreTests` target of Learn Things has 76 tests, most of them run once per language, that check:
+
+- every checkpoint's reference solution passes all its tests, and its starter code fails on an expectation rather than an exception, in both parts;
+- 62 plausible wrong answers, 4 to 8 per checkpoint, each fail at least one test in each language;
+- an infinite loop times out only the test it runs in, and a syntax error or an exception points at the student's line;
+- the four scenarios and the four challenges run with every solution loaded as student files, the reference wins every challenge, and a sender that never resets its RTO misses the Lossy link deadline;
+- the reference server answers every HTTP Client request with the expected status, the student's pieces replace the reference ones inside the server, and the client's parser reports truncated bodies and broken chunks;
+- both languages have the same checkpoints, tests, hints, rules, and chapters, the same starter and solution code apart from comments, no Portuguese in the English text, and no English in the Portuguese prose.
 
 ```bash
-git clone https://github.com/spider8/build-your-tcp.git
+swift test --filter TCPCoreTests
 ```
 
-```bash
-cd build-your-tcp && ./build.sh run
-```
-
-`build.sh` compiles in release mode, compiles the icon, and assembles `build/Build Your TCP.app`. With `run`, it also launches the app. You can jump straight to a screen, for example `./build.sh run -route sender`, `-route checkpoint:reassembler`, or `-route http-client -scenario http-chunked`. Additional launch flags are documented at the top of `build.sh`: `-lang en|pt` (forces a language for that run only), `-appearance dark`, `-scenario perda -step 36`, `-window 1440x900`, and `-test solution`, which runs tests or challenges on open without modifying saved progress.
-
-The window requires at least 1160 × 732 pt (680 pt of content plus toolbar) with both sidebar and inspector open.
-
-Progress (code for each checkpoint, hints shown, chapters read, challenges won) is kept separately for each language, because the starter code and its comments differ: `~/Library/Application Support/TCPdoZero/progress-en.json` for English and `progresso.json` for Portuguese, the file earlier versions already used. **Build Your TCP › Reset Progress…** erases the current language's progress after asking.
-
-### Tests
+Two Node scripts in `tools/tcp/` run the same stack without the app. `check.mjs` runs a checkpoint's tests against the solution and the starter code (prefix HTTP checkpoints with `http/`), and `sim.mjs` runs scenarios and summarizes each run:
 
 ```bash
-swift test
-```
-
-The 65 tests (20 s) verify, in English and in Portuguese, that:
-
-- every checkpoint's reference solution passes all tests and its starter code fails, in both parts;
-- 62 plausible wrong answers (4 to 8 per checkpoint) fail at least one test in each language;
-- an infinite loop times out only the test it runs in;
-- all four scenarios and all four challenges run with the reference solutions loaded as student files;
-- the reference passes every challenge, while a sender that never resets RTO misses the deadline;
-- the reference server answers every HTTP request, the student's pieces replace the reference ones inside the server, and the client's message parser reports truncated bodies and broken chunks;
-- both languages have the same checkpoints, hints, tests, and chapter sections, the same starter and solution code apart from comments, no Portuguese left in the English text, and no English in the Portuguese prose.
-
-Two Node scripts also run the same stack outside the app:
-
-```bash
-node tools/check.mjs sender -v
+node tools/tcp/check.mjs sender -v
 ```
 
 ```bash
-node tools/sim.mjs perda desafio-rush
+node tools/tcp/sim.mjs perda desafio-rush
 ```
 
-For an HTTP checkpoint, prefix its id with the part: `node tools/check.mjs http/request`. `check.mjs` runs a checkpoint's tests against both the solution and the starter code. `sim.mjs` runs scenarios and summarizes each execution.
+## How it's built
 
-## Architecture
+The stack and the network run in JavaScriptCore. The reference pieces are in [`Resources/tcp/js/stack.ts`](https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/stack.ts) and [`http.ts`](https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/http.ts), and the engine with its hosts, links, virtual clock, and scenarios is [`net.ts`](https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/net.ts). Your TypeScript has its types stripped by Sucrase before it runs, and a watchdog stops infinite loops. Statements, tests, readings, and screen texts live in [`Resources/tcp/en`](https://github.com/spider8/learn-things/tree/main/Resources/tcp/en) and [`Resources/tcp/pt`](https://github.com/spider8/learn-things/tree/main/Resources/tcp/pt).
 
-- **SwiftUI** with macOS 26's visual language: `NavigationSplitView`, full-height translucent inspector, glass controls (`.glass`, `GlassEffectContainer`), and unified toolbar. Sender charts are drawn with `Canvas`.
-- **AppKit** where SwiftUI doesn't reach: the code editor (`NSTextView` with line-number ruler and TypeScript highlighting).
-- **JavaScriptCore** runs the stack and network engine. TypeScript is stripped with [Sucrase](https://github.com/alangpierce/sucrase) (MIT, bundled in `Resources/js/sucrase.js`). A watchdog (`JSContextGroupSetExecutionTimeLimit`) breaks infinite loops in student code.
-- **Icon** in Icon Composer format (`Icon/AppIcon.icon`): a glass sequence diagram with SYN, ACK, and data crossing two lifelines, compiled by `actool` in `build.sh`.
-- **TCPCore** is the testable core: JavaScriptCore bridge, checkpoints, simulation parser, and sender trace.
+[`Sources/TCPCore`](https://github.com/spider8/learn-things/tree/main/Sources/TCPCore) runs the network and reads its results: playback, the sender trace, challenge verdicts, and the HTTP message parser. [`Sources/TCPUI`](https://github.com/spider8/learn-things/tree/main/Sources/TCPUI) has the screens: overview, Pocket Network, Sender, Challenges, and HTTP Client. The checkpoint and reading screens are shared with the other build-it courses, in [`Sources/PieceUI`](https://github.com/spider8/learn-things/tree/main/Sources/PieceUI).
 
-```
-Sources/
-  TCPCore/         JavaScriptCore bridge, checkpoints, simulation, challenges, language
-  BuildYourTCP/    SwiftUI app: welcome, checkpoints, pocket network, sender, challenges, HTTP client
-Resources/
-  js/              stack.ts (reference stack), http.ts (reference HTTP server), net.ts (engine),
-                   harness.ts (test runner)
-  en/              English checkpoints (6) and Fundamentals readings (5); http/ has the HTTP part
-  pt/              Portuguese checkpoints (6) and Fundamentals readings (5); http/ has the HTTP part
-Tests/             TCPCore test suite
-tools/             check.mjs and sim.mjs to run the stack in Node
-Icon/              AppIcon.icon layered SVGs and build scripts
+## Get it
+
+Build Your TCP is one of the nine courses of [Learn Things](https://github.com/spider8/learn-things), a native macOS app. The courses share one window, and with it the study history, search across every course, bookmarks and notes, and a daily review of the exercises and questions in SQL, Parsers, Rust, Go and Shell. The course and its code live in that repository.
+
+Requirements: macOS 26 or later on Apple silicon, and Swift 6.2 (Xcode 26 or the matching command line tools).
+
+```bash
+git clone https://github.com/spider8/learn-things.git
 ```
 
-`gotchas.md` documents the pitfalls encountered along the way, from JavaScriptCore to SwiftUI.
+```bash
+cd learn-things && ./build.sh run -route tcp
+```
+
+`-route tcp` opens the app on this course. After that it reopens where you left off.
+
+## The other courses
+
+| Course | What you build or practice |
+|---|---|
+| **Build Your TCP** (this one) | a TCP/IP stack and an HTTP/1.1 server on top of it, piece by piece, in TypeScript |
+| [Learn SQL](https://github.com/spider8/learn-sql) | SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL |
+| [Learn Parsers](https://github.com/spider8/parsers) | grammars and the main parsing techniques, from recursive descent to Earley, with 25 parsers to write in TypeScript |
+| [Learn Rust](https://github.com/spider8/learn-rust) | Rust with the compiler at your side, from ownership to async and unsafe |
+| [Learn Go](https://github.com/spider8/learn-go) | Go from the first program to goroutines, mutexes and generics, graded by `go test` |
+| [Learn Shell](https://github.com/spider8/learn-shell) | shell scripts on the Mac's bash, from `printf` to `trap`, and guides to grep, sed and awk |
+| [Build Your Database](https://github.com/spider8/build-your-database) | a relational database, from varints to B-trees and indexes, in TypeScript, in SQLite's file format |
+| [Build Your Editor](https://github.com/spider8/build-your-editor) | a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim |
+| [Build Your Browser](https://github.com/spider8/build-your-browser) | a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit |
+
+## The standalone app
+
+This course used to be an app of its own. Its last version is kept at the [`standalone-final`](https://github.com/spider8/build-your-tcp/tree/standalone-final) tag of this repository.
 
 ## License
 
-[MIT](LICENSE)
+MIT. See [LICENSE](LICENSE).

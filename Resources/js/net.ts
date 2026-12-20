@@ -190,7 +190,7 @@ var __net = (() => {
       'http-post': http('POST /echo', httpRequest([
         'POST /echo HTTP/1.1', 'Host: 192.168.7.10', 'Content-Type: text/plain', 'Content-Length: ' + echo.length,
       ], echo)),
-      'http-errors': http('GET /yourproblem', get('/yourproblem')),
+      'http-errors': http('GET /refuse', get('/refuse')),
       'http-chunked': http('GET /stream/5', get('/stream/5')),
       'http-binary': http('GET /globe.png', get('/globe.png')),
       'http-long': http(t('GET /book with loss', 'GET /livro com perda'), get(t('/book', '/livro')), 12000, (v, ctx) =>
@@ -200,8 +200,9 @@ var __net = (() => {
     };
   }
 
-  /* The app running on web: the routes of the boot.dev course server, with the pocket network's
-     own pages. It only uses the pieces' public methods, so it runs with the student's pieces. */
+  /* The app running on web: a route for each kind of answer the HTTP checkpoints teach (an echo,
+     400, 500, chunked, binary, a long body). It only uses the pieces' public methods, so it runs
+     with the student's pieces. */
   function utf8(text: string): string {
     return encodeURIComponent(text).replace(/%([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
   }
@@ -226,11 +227,11 @@ var __net = (() => {
 
   function webApp(req: HTTPRequest, w: ResponseWriter): void {
     const target = req.target;
-    if (target === '/yourproblem') {
-      return respond(w, 400, 'text/html', page('400 Bad Request', t('Your request honestly kinda sucked.', 'Seu pedido, sinceramente, deixou a desejar.')));
+    if (target === '/refuse') {
+      return respond(w, 400, 'text/html', page('400 Bad Request', t('The server read the request, and refuses it.', 'O servidor leu o pedido e o recusa.')));
     }
-    if (target === '/myproblem') {
-      return respond(w, 500, 'text/html', page('500 Internal Server Error', t('Okay, you know what? This one is on me.', 'Tá bom, sabe de uma coisa? Essa foi culpa minha.')));
+    if (target === '/crash') {
+      return respond(w, 500, 'text/html', page('500 Internal Server Error', t('The handler broke while answering. The request was fine.', 'O handler quebrou ao responder. O pedido estava certo.')));
     }
     if (target === '/') {
       return respond(w, 200, 'text/html; charset=utf-8', page(t('Hello from web', 'Olá de web'), t(

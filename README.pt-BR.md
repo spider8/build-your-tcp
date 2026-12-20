@@ -29,7 +29,7 @@ Depois você escreve por cima dela um servidor HTTP/1.1, da linha de pedido às 
 - **Emissor e retransmissão:** a conexão vista por quem manda os dados, com diagrama de sequência, gráfico tempo × sequência no estilo do tcptrace e a janela do emissor.
 - **Fundamentos:** cinco capítulos para ler antes ou no meio dos checkpoints, com exemplos tirados de execuções reais da rede.
 - **4 desafios:** a pilha inteira sob perdas pesadas, um leitor lento e duas conexões ao mesmo tempo, com prazo no relógio virtual.
-- **HTTP do zero:** mais cinco capítulos e 6 checkpoints com 74 testes que montam um servidor HTTP/1.1, no roteiro do curso ["Learn the HTTP Protocol in Go" da boot.dev](https://www.boot.dev/courses/learn-http-protocol-golang). O **Cliente HTTP** manda pedidos de `ana` para `web` pela rede de bolso e mostra cada byte que volta.
+- **HTTP do zero:** mais cinco capítulos e 6 checkpoints com 74 testes que montam um servidor HTTP/1.1, inspirado no curso ["Learn the HTTP Protocol in Go" da boot.dev](https://www.boot.dev/courses/learn-http-protocol-golang). O **Cliente HTTP** manda pedidos de `ana` para `web` pela rede de bolso e mostra cada byte que volta.
 - **Português e inglês:** interface, capítulos, checkpoints, dicas e mensagens dos testes existem nos dois idiomas. O app abre em português quando ele é o primeiro idioma nos Ajustes do macOS, e em inglês nos outros casos; o menu **Idioma** (ou o seletor nas Boas-vindas) troca na hora e guarda a escolha. Em inglês o app se chama *Build Your TCP*, que é também o nome do pacote.
 
 ## Construa sua pilha
@@ -101,7 +101,7 @@ A segunda parte põe uma aplicação em cima da pilha. Cinco capítulos apresent
 | 5 | `ChunkedBody` | a codificação chunked e os trailers |
 | 6 | `HTTPConnection` | o servidor: 400 para pedido malformado, 500 quando o handler quebra |
 
-A ordem segue o curso da boot.dev, que escreve o mesmo servidor em Go sobre um socket de verdade. Aqui o socket é a rede de bolso: os bytes que o servidor lê saem do seu `Reassembler`, e os que ele escreve vão pelo seu `TCPSender`.
+A ordem se inspira no curso da boot.dev, que constrói o mesmo servidor em Go sobre um socket de verdade. Aqui o socket é a rede de bolso: os bytes que o servidor lê saem do seu `Reassembler`, e os que ele escreve vão pelo seu `TCPSender`.
 
 ![Cliente HTTP recebendo uma resposta em chunked](docs/screenshots/pt-BR/http-client.png)
 

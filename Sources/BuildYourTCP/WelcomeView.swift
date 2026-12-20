@@ -121,8 +121,8 @@ struct WelcomeView: View {
                 "HTTP do zero · \(solved) de \(pieces.count) peças"
             ),
             text: app.t(
-                "An HTTP/1.1 server on top of your TCP: from the request line to chunked responses, following the boot.dev course.",
-                "Um servidor HTTP/1.1 em cima do seu TCP: da linha de pedido às respostas em chunked, no roteiro do curso da boot.dev."
+                "An HTTP/1.1 server on top of your TCP: from the request line to chunked responses, inspired by the boot.dev course.",
+                "Um servidor HTTP/1.1 em cima do seu TCP: da linha de pedido às respostas em chunked, inspirado no curso da boot.dev."
             )
         ) {
             if let next {

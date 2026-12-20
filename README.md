@@ -29,7 +29,7 @@ Then you write an HTTP/1.1 server on top of it, from the request line to chunked
 - **Sender & Retransmission:** the connection from the sender's perspective, with a sequence diagram, a tcptrace-style time × sequence chart, and the sender window.
 - **Fundamentals:** five chapters to read before or alongside the checkpoints, with examples taken from real runs of the network.
 - **4 challenges:** the entire stack under heavy loss, a slow reader, and two concurrent connections, with a virtual-clock deadline.
-- **HTTP from Scratch:** five more chapters and 6 checkpoints with 74 tests that build an HTTP/1.1 server, following [boot.dev's "Learn the HTTP Protocol in Go"](https://www.boot.dev/courses/learn-http-protocol-golang). The **HTTP Client** sends requests from `ana` to `web` through the pocket network and shows every byte that comes back.
+- **HTTP from Scratch:** five more chapters and 6 checkpoints with 74 tests that build an HTTP/1.1 server, inspired by [boot.dev's "Learn the HTTP Protocol in Go"](https://www.boot.dev/courses/learn-http-protocol-golang). The **HTTP Client** sends requests from `ana` to `web` through the pocket network and shows every byte that comes back.
 - **English and Brazilian Portuguese:** interface, chapters, checkpoints, hints, and test messages exist in both. The app opens in Portuguese when it is the first language in macOS settings and in English otherwise; the **Language** menu (or the picker on the Welcome screen) switches live and remembers the choice.
 
 ## Build Your Stack
@@ -101,7 +101,7 @@ The second part puts an application on top of the stack. Five chapters cover the
 | 5 | `ChunkedBody` | chunked transfer coding and trailers |
 | 6 | `HTTPConnection` | the server: 400 for malformed requests, 500 when the handler breaks |
 
-The order follows boot.dev's course, which writes the same server in Go over a real socket. Here the socket is the pocket network: the bytes the server reads come out of your `Reassembler`, and the bytes it writes go out through your `TCPSender`.
+The order is inspired by boot.dev's course, which builds the same server in Go over a real socket. Here the socket is the pocket network: the bytes the server reads come out of your `Reassembler`, and the bytes it writes go out through your `TCPSender`.
 
 ![HTTP Client fetching a PNG](docs/screenshots/http-client.png)
 

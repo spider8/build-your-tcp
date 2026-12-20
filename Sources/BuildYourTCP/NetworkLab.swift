@@ -48,7 +48,7 @@ final class NetworkLab {
             case .roteamento: language.t("Routing", "Roteamento")
             case .httpGet: "GET /"
             case .httpPost: "POST /echo"
-            case .httpErrors: "GET /yourproblem"
+            case .httpErrors: "GET /refuse"
             case .httpChunked: "GET /stream/5"
             case .httpBinary: "GET /globe.png"
             case .httpLong: language.t("GET /book with loss", "GET /livro com perda")
@@ -92,8 +92,8 @@ final class NetworkLab {
                 )
             case .httpErrors:
                 language.t(
-                    "A valid request the app refuses: the handler answers 400 on purpose, like the course server.",
-                    "Um pedido válido que a aplicação recusa: o handler responde 400 de propósito, como o servidor do curso."
+                    "A valid request the app refuses: the handler answers 400 on purpose, to show a 400 that is the application's choice.",
+                    "Um pedido válido que a aplicação recusa: o handler responde 400 de propósito, para mostrar um 400 que é escolha da aplicação."
                 )
             case .httpChunked:
                 language.t(

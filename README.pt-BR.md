@@ -19,7 +19,7 @@ Depois escreve por cima dela um servidor HTTP/1.1, da linha de pedido às respos
   <img src="https://img.shields.io/badge/TypeScript-JavaScriptCore-3178C6?logo=typescript&logoColor=white" alt="TypeScript no JavaScriptCore">
 </p>
 
-Faz parte do [Learn Things](https://github.com/spider8/learn-things/blob/main/README.pt-BR.md), nove cursos práticos num app de macOS.
+Faz parte do [Learn Things](https://github.com/spider8/learn-things/blob/main/README.pt-BR.md), dez cursos práticos num app de macOS.
 
 ![Rede de bolso no cenário Perda no meio: ana, bia, r1 e web no mapa, a lista de eventos embaixo e o estado da conexão de ana no painel](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/pt-BR/tcp.png)
 
@@ -150,7 +150,7 @@ O [`Sources/TCPCore`](https://github.com/spider8/learn-things/tree/main/Sources/
 
 ## Como usar
 
-TCP do zero é um dos nove cursos do [Learn Things](https://github.com/spider8/learn-things/blob/main/README.pt-BR.md), um app nativo para macOS. Os cursos dividem a mesma janela e, com ela, o histórico de estudo, a busca em todos os cursos, os marcadores, as anotações e uma revisão diária dos exercícios e perguntas de SQL, Parsers, Rust, Go e Shell. O curso e o código dele moram naquele repositório.
+TCP do zero é um dos dez cursos do [Learn Things](https://github.com/spider8/learn-things/blob/main/README.pt-BR.md), um app nativo para macOS. Os cursos dividem a mesma janela e, com ela, o histórico de estudo, a busca em todos os cursos, os marcadores, as anotações e uma revisão diária dos exercícios e perguntas de SQL, Parsers, Rust, Go e Shell. O curso e o código dele moram naquele repositório.
 
 **Baixe** o app na [release mais recente](https://github.com/spider8/learn-things/releases/latest): macOS 26 ou mais novo, em Apple silicon. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS se recusa a abri-lo: abra **Ajustes do Sistema › Privacidade e Segurança** e clique em **Abrir Mesmo Assim**, que pede uma vez a senha de um administrador. As notas da release têm o passo a passo.
 
@@ -179,6 +179,7 @@ cd learn-things && ./build.sh run -route tcp
 | [Banco do zero](https://github.com/spider8/build-your-database/blob/main/README.pt-BR.md) | um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite |
 | [Editor do zero](https://github.com/spider8/build-your-editor/blob/main/README.pt-BR.md) | um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim |
 | [Navegador do zero](https://github.com/spider8/build-your-browser/blob/main/README.pt-BR.md) | um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit |
+| [Projeção 3D do zero](https://github.com/spider8/build-your-3d-projection/blob/main/README.pt-BR.md) | um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG |
 
 ## O app independente
 

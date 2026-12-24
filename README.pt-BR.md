@@ -25,7 +25,7 @@ Faz parte do [Learn Things](https://github.com/spider8/learn-things/blob/main/RE
 
 ## O que tem dentro
 
-- **12 checkpoints com 165 testes**, em duas partes. **Construa sua pilha** tem 6 peças e 91 testes: a fila de bytes, o reassembler, o receptor, o emissor, a interface de rede com ARP e o roteador. **Construa o HTTP** tem 6 peças e 74 testes que transformam a pilha num servidor web. Você escreve cada peça em TypeScript no próprio app, e cada uma tem uma leitura, três dicas e a solução de referência.
+- **12 checkpoints com 170 testes**, em duas partes. **Construa sua pilha** tem 6 peças e 95 testes: a fila de bytes, o reassembler, o receptor, o emissor, a interface de rede com ARP e o roteador. **Construa o HTTP** tem 6 peças e 75 testes que transformam a pilha num servidor web. Você escreve cada peça em TypeScript no próprio app, e cada uma tem uma leitura, três dicas e a solução de referência.
 - **Rede de bolso:** dois computadores na mesma LAN (`ana` e `bia`), um roteador (`r1`), um servidor (`web`) e um provedor que nunca responde. O motor roda tudo num relógio virtual, quadro a quadro, em 4 cenários de lição.
 - **Minhas peças:** um seletor troca as peças de referência pelas suas, cada uma na última versão que passou nos testes. A rede roda o seu código e, quando ele quebra, o app diz a peça e a linha.
 - **Emissor e retransmissão:** a mesma conexão vista por quem manda os dados, com diagrama de sequência, gráfico tempo × sequência no estilo do tcptrace e a janela do emissor.
@@ -44,11 +44,11 @@ Clicar numa peça a abre no painel da direita: o que você escreve, o capítulo 
 
 ## Construa sua pilha
 
-Cada checkpoint traz o enunciado com o contrato, um editor com destaque de TypeScript e a lista de testes. **Testar** (⌘↩) roda os testes. Cada teste é uma sequência de passos ("faz isto, confere aquilo"), e quando um passo falha o app mostra o valor esperado, o obtido e a linha do seu arquivo. Quando o código não compila ou um teste falha, **Explicar** pede ao modelo do próprio Mac que diga o que deu errado.
+Cada checkpoint traz o enunciado com o contrato, um editor com destaque de TypeScript e sugestões depois do ponto, e a lista de testes. **Testar** (⌘↩) roda os testes. Cada teste é uma sequência de passos ("faz isto, confere aquilo"), e quando um passo falha o app mostra o valor esperado, o obtido e a linha do seu arquivo. Quando o código não compila ou um teste falha, **Explicar** pede ao modelo do próprio Mac que diga o que deu errado.
 
 ![Checkpoint do Reassembler com os testes passando e a fita de bytes acima dos passos](https://raw.githubusercontent.com/spider8/learn-things/main/docs/screenshots/pt-BR/courses/tcp/checkpoint.png)
 
-No Reassembler, a fita mostra passo a passo o que a sua peça escreveu e guardou ao lado do que a referência faria. O painel da direita alterna entre a **Leitura** (por que a peça existe e as regras dela) e o **Enunciado**. As dicas abrem uma de cada vez, e a solução fica atrás de uma confirmação. Quando todos os testes passam, **Comparar** mostra a peça de referência, pronta para copiar ou carregar no editor.
+No Reassembler, a fita mostra passo a passo o que a sua peça escreveu e guardou ao lado do que a referência faria. O painel da direita alterna entre a **Leitura** (por que a peça existe e as regras dela) e o **Enunciado**. As dicas abrem uma de cada vez, e a solução fica atrás de uma confirmação. Quando todos os testes passam, **Ver a solução** mostra a peça de referência, pronta para copiar ou carregar no editor.
 
 | # | Peça | O que ensina |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ O **Cliente HTTP** manda um pedido de `ana` e o mostra ao lado da resposta crua,
 O alvo `TCPCoreTests` do Learn Things tem 76 testes, a maioria rodando uma vez por idioma, que conferem que:
 
 - a solução de referência de cada checkpoint passa em todos os testes dele, e o código inicial falha numa verificação, não numa exceção, nas duas partes;
-- 62 respostas erradas plausíveis, de 4 a 8 por checkpoint, falham em ao menos um teste em cada idioma;
+- 73 respostas erradas plausíveis, de 4 a 9 por checkpoint, falham em ao menos um teste em cada idioma;
 - um laço infinito estoura o tempo só do teste em que roda, e um erro de sintaxe ou uma exceção apontam a linha do aluno;
 - os quatro cenários e os quatro desafios rodam com todas as soluções carregadas como arquivos do aluno, a referência vence todos os desafios, e um emissor que nunca volta o RTO ao inicial perde o prazo do Link ruim;
 - o servidor de referência responde a cada pedido do Cliente HTTP com o status esperado, as peças do aluno tomam o lugar das de referência dentro do servidor, e o leitor do cliente acusa corpo incompleto e pedaço quebrado;
